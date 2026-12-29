@@ -5,16 +5,21 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.material3.Surface
 import androidx.compose.runtime.*
+import androidx.compose.ui.Modifier
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
+import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
-import kotlinx.coroutines.flow.map
+import java.io.IOException
 import kotlinx.coroutines.launch
 
 private val Context.store by preferencesDataStore("settings")
 private val CITY = stringPreferencesKey("city")
+private val INTRO = booleanPreferencesKey("intro_seen")
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -23,17 +28,37 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
         setContent {
             NxtTheme {
-                val scope = rememberCoroutineScope()
-                // null = still loading, "" = not chosen yet
-                val saved = remember { store.data.map { it[CITY] ?: "" } }
-                val city by saved.collectAsState(initial = null)
-                val choose: (String) -> Unit = { c -> scope.launch { store.edit { it[CITY] = c } } }
-                when (val c = city) {
-                    null -> Unit
-                    "" -> Onboarding(choose)
-                    else -> Home(c, choose)
-                }
+                Surface(Modifier.fillMaxSize()) { App() }
             }
+        }
+    }
+
+    @Composable
+    private fun App() {
+        val scope = rememberCoroutineScope()
+        val prefs by remember { store.data }.collectAsState(initial = null)
+        val auth by remember { authStore.data }.collectAsState(initial = null)
+        LaunchedEffect(Unit) { refreshSession(this@MainActivity) }
+
+        val p = prefs ?: return
+        val a = auth ?: return
+        val city = p[CITY]
+        val choose: (String) -> Unit = { c -> scope.launch { store.edit { it[CITY] = c } } }
+
+        LaunchedEffect(a[ACCESS], city) {
+            val token = a[ACCESS] ?: return@LaunchedEffect
+            val id = a[USER] ?: return@LaunchedEffect
+            if (city != null) {
+                try { saveCity(token, id, city) } catch (_: ApiError) {} catch (_: IOException) {}
+            }
+        }
+
+        when {
+            a[REFRESH] == null && p[INTRO] != true ->
+                Onboarding { scope.launch { store.edit { it[INTRO] = true } } }
+            a[REFRESH] == null -> AuthScreen()
+            city == null -> CityPicker(choose)
+            else -> Home(city, a[EMAIL].orEmpty(), choose)
         }
     }
 }

@@ -2,9 +2,12 @@ package com.nxtspot.app
 
 import android.content.Context
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.input.KeyboardType
@@ -20,11 +23,13 @@ import kotlinx.coroutines.*
 import kotlinx.coroutines.flow.first
 import org.json.JSONObject
 
-private val Context.authStore by preferencesDataStore("auth")
-private val REFRESH = stringPreferencesKey("refresh_token")
+val Context.authStore by preferencesDataStore("auth")
+val REFRESH = stringPreferencesKey("refresh_token")
+val ACCESS = stringPreferencesKey("access_token")
+val EMAIL = stringPreferencesKey("email")
+val USER = stringPreferencesKey("user_id")
 
-private class ApiError(val code: Int, message: String) : Exception(message)
-private data class Session(val token: String, val userId: String, val email: String)
+class ApiError(val code: Int, message: String) : Exception(message)
 
 private suspend fun post(
     path: String, body: JSONObject, token: String? = null, prefer: String? = null,
@@ -45,11 +50,10 @@ private suspend fun post(
         val text = stream?.bufferedReader()?.use { it.readText() }.orEmpty()
         val json = if (text.startsWith("{")) JSONObject(text) else JSONObject()
         if (code >= 300) {
-            val msg = json.optString("msg")
+            throw ApiError(code, json.optString("msg")
                 .ifEmpty { json.optString("error_description") }
                 .ifEmpty { json.optString("message") }
-                .ifEmpty { "Request failed ($code)" }
-            throw ApiError(code, msg)
+                .ifEmpty { "Request failed ($code)" })
         }
         json
     } finally {
@@ -57,107 +61,110 @@ private suspend fun post(
     }
 }
 
-private suspend fun keep(context: Context, json: JSONObject): Session {
-    context.authStore.edit { it[REFRESH] = json.getString("refresh_token") }
+private suspend fun keep(context: Context, json: JSONObject) {
     val user = json.getJSONObject("user")
-    return Session(json.getString("access_token"), user.getString("id"), user.optString("email"))
+    context.authStore.edit {
+        it[REFRESH] = json.getString("refresh_token")
+        it[ACCESS] = json.getString("access_token")
+        it[USER] = user.getString("id")
+        it[EMAIL] = user.optString("email")
+    }
 }
 
-private suspend fun saveCity(s: Session, city: String) {
-    post(
-        "/rest/v1/profiles",
-        JSONObject().put("id", s.userId).put("home_city", city),
-        s.token,
-        "resolution=merge-duplicates,return=minimal",
-    )
+// Offline users stay signed in; only a rejected token signs them out
+suspend fun refreshSession(context: Context) {
+    val saved = context.authStore.data.first()[REFRESH] ?: return
+    try {
+        withContext(NonCancellable) {
+            keep(context, post("/auth/v1/token?grant_type=refresh_token",
+                JSONObject().put("refresh_token", saved)))
+        }
+    } catch (e: ApiError) {
+        if (e.code == 400 || e.code == 401) context.authStore.edit { it.clear() }
+    } catch (_: IOException) {
+    }
+}
+
+suspend fun saveCity(token: String, userId: String, city: String) {
+    post("/rest/v1/profiles", JSONObject().put("id", userId).put("home_city", city),
+        token, "resolution=merge-duplicates,return=minimal")
+}
+
+suspend fun signOut(context: Context) {
+    val token = context.authStore.data.first()[ACCESS]
+    try {
+        post("/auth/v1/logout?scope=local", JSONObject(), token)
+    } catch (_: ApiError) {
+    } catch (_: IOException) {
+    }
+    context.authStore.edit { it.clear() }
 }
 
 @Composable
-fun ProfileScreen(city: String) {
+fun AuthScreen() {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
-    var session by remember { mutableStateOf<Session?>(null) }
-    var email by remember { mutableStateOf("") }
+    var signUp by rememberSaveable { mutableStateOf(false) }
+    var email by rememberSaveable { mutableStateOf("") }
     var password by remember { mutableStateOf("") }
+    var repeat by remember { mutableStateOf("") }
     var message by remember { mutableStateOf("") }
-    var busy by remember { mutableStateOf(true) }
+    var busy by remember { mutableStateOf(false) }
 
-    fun run(block: suspend () -> Unit) {
+    fun submit() {
+        message = when {
+            BuildConfig.SUPABASE_URL.isEmpty() || BuildConfig.SUPABASE_KEY.isEmpty() ->
+                "Sign-in is not configured in this build."
+            !email.contains('@') -> "Enter your email address."
+            password.length < 6 -> "Use a password of at least 6 characters."
+            signUp && password != repeat -> "The passwords don't match."
+            else -> ""
+        }
+        if (message.isNotEmpty()) return
+        busy = true
         scope.launch {
-            busy = true
-            message = ""
             try {
-                block()
+                val body = JSONObject().put("email", email.trim()).put("password", password)
+                val result = post(
+                    if (signUp) "/auth/v1/signup" else "/auth/v1/token?grant_type=password", body)
+                if (result.has("access_token")) keep(context, result)
+                else {
+                    signUp = false
+                    message = "Check your email to confirm, then sign in."
+                }
             } catch (e: ApiError) {
                 message = e.message.orEmpty()
-            } catch (e: IOException) {
+            } catch (_: IOException) {
                 message = "Can't connect. Check your internet and try again."
             }
             busy = false
         }
     }
 
-    // Restore the saved session
-    LaunchedEffect(Unit) {
-        run {
-            val saved = context.authStore.data.first()[REFRESH] ?: return@run
-            try {
-                session = withContext(NonCancellable) {
-                    keep(context, post("/auth/v1/token?grant_type=refresh_token",
-                        JSONObject().put("refresh_token", saved)))
-                }
-            } catch (e: ApiError) {
-                if (e.code == 400 || e.code == 401) context.authStore.edit { it.clear() }
-                throw e
-            }
-        }
-    }
+    @Composable
+    fun field(value: String, label: String, secret: Boolean, onChange: (String) -> Unit) =
+        OutlinedTextField(value, onChange, Modifier.fillMaxWidth(), label = { Text(label) },
+            singleLine = true,
+            visualTransformation = if (secret) PasswordVisualTransformation()
+                else androidx.compose.ui.text.input.VisualTransformation.None,
+            keyboardOptions = KeyboardOptions(
+                keyboardType = if (secret) KeyboardType.Password else KeyboardType.Email))
 
-    Column(Modifier.padding(top = 16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        val s = session
-        if (BuildConfig.SUPABASE_URL.isEmpty() || BuildConfig.SUPABASE_KEY.isEmpty()) {
-            Text("Sign-in is not configured in this build.")
-        } else if (s != null) {
-            Text("Signed in as ${s.email}")
-            OutlinedButton({
-                run {
-                    try {
-                        post("/auth/v1/logout?scope=local", JSONObject(), s.token)
-                    } finally {
-                        context.authStore.edit { it.clear() }
-                        session = null
-                    }
-                }
-            }, enabled = !busy) { Text("Sign out") }
-        } else {
-            OutlinedTextField(email, { email = it }, Modifier.fillMaxWidth(),
-                label = { Text("Email") }, singleLine = true,
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email))
-            OutlinedTextField(password, { password = it }, Modifier.fillMaxWidth(),
-                label = { Text("Password") }, singleLine = true,
-                visualTransformation = PasswordVisualTransformation(),
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password))
-            val ready = !busy && email.contains('@') && password.length >= 6
-            fun body() = JSONObject().put("email", email.trim()).put("password", password)
-            Button({
-                run {
-                    val signedIn = keep(context, post("/auth/v1/token?grant_type=password", body()))
-                    session = signedIn
-                    password = ""
-                    saveCity(signedIn, city)
-                }
-            }, Modifier.fillMaxWidth(), enabled = ready) { Text("Sign in") }
-            TextButton({
-                run {
-                    val result = post("/auth/v1/signup", body())
-                    if (result.has("access_token")) {
-                        session = keep(context, result)
-                        saveCity(session!!, city)
-                    } else {
-                        message = "Check your email to confirm, then sign in."
-                    }
-                }
-            }, enabled = ready) { Text("Create account") }
+    Column(
+        Modifier.fillMaxSize().safeDrawingPadding().verticalScroll(rememberScrollState()).padding(28.dp),
+        verticalArrangement = Arrangement.spacedBy(14.dp),
+    ) {
+        Spacer(Modifier.height(48.dp))
+        Text(if (signUp) "Create your account" else "Welcome back",
+            style = MaterialTheme.typography.displaySmall)
+        field(email, "Email", false) { email = it }
+        field(password, "Password", true) { password = it }
+        if (signUp) field(repeat, "Repeat password", true) { repeat = it }
+        Button({ submit() }, Modifier.fillMaxWidth().height(54.dp), enabled = !busy) {
+            Text(if (signUp) "Create account" else "Sign in")
+        }
+        TextButton({ signUp = !signUp; message = "" }, Modifier.fillMaxWidth(), enabled = !busy) {
+            Text(if (signUp) "I already have an account" else "New here? Create an account")
         }
         if (busy) LinearProgressIndicator(Modifier.fillMaxWidth())
         if (message.isNotEmpty()) Text(message)
