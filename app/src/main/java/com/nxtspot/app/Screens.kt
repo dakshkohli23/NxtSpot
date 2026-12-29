@@ -25,6 +25,10 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
+import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import com.composables.icons.lucide.*
 import kotlinx.coroutines.launch
 
 val cities = listOf("Ghaziabad", "Noida", "Delhi")
@@ -120,73 +124,48 @@ fun CityPicker(onCity: (String) -> Unit) {
     }
 }
 
-private enum class Tab(val label: String, val icon: ImageVector) {
-    Explore("Explore", Icons.Outlined.Home),
-    Map("Map", Icons.Outlined.Place),
-    Add("Add", Icons.Outlined.Add),
-    Saved("Saved", Icons.Outlined.FavoriteBorder),
-    Profile("Profile", Icons.Outlined.Person),
-}
+private enum class Tab(val label: String) { Explore("Explore"), Places("Map"), Favs("Favs") }
 
 @Composable
 fun Home(city: String, email: String, onCity: (String) -> Unit) {
     var tab by rememberSaveable { mutableStateOf(Tab.Explore) }
-    var menu by remember { mutableStateOf(false) }
+    var profile by rememberSaveable { mutableStateOf(false) }
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
-    Scaffold(
-        bottomBar = {
-            Box(Modifier.fillMaxWidth().navigationBarsPadding().padding(12.dp), contentAlignment = Alignment.Center) {
-                Surface(shape = CircleShape, color = Color.White, shadowElevation = 8.dp) {
-                    Row(Modifier.padding(6.dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                        Tab.entries.forEach {
-                            val on = tab == it
-                            Surface({ tab = it }, shape = CircleShape, color = if (on) Ink else Color.White,
-                                contentColor = if (on) Color.White else Ink) {
-                                Row(Modifier.height(48.dp).padding(horizontal = 14.dp), verticalAlignment = Alignment.CenterVertically) {
-                                    Icon(it.icon, it.label)
-                                    if (on) Text(it.label, Modifier.padding(start = 6.dp))
-                                }
-                            }
+    Updates(showButton = false)
+    if (profile) {
+        BackHandler { profile = false }
+        Column(Modifier.fillMaxSize().safeDrawingPadding().verticalScroll(rememberScrollState()).padding(24.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            IconButton({ profile = false }) { Icon(Lucide.ArrowLeft, "Back") }
+            Text("Profile", style = MaterialTheme.typography.displaySmall)
+            Text(email, color = Muted)
+            AdminScreen(city)
+            Updates(showButton = true)
+            OutlinedButton({ scope.launch { signOut(context) } }) { Text("Sign out") }
+            Text("Version ${BuildConfig.VERSION_NAME}", color = Muted)
+        }
+        return
+    }
+    Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Lavender, Ivory)))) {
+        when (tab) {
+            Tab.Explore -> PlacesList(city, false, onCity) { profile = true }
+            Tab.Favs -> PlacesList(city, true, onCity) { profile = true }
+            Tab.Places -> Text("The map is coming next.", Modifier.align(Alignment.Center))
+        }
+        Surface(Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(12.dp),
+            shape = CircleShape, color = Color.White, shadowElevation = 10.dp) {
+            Row(Modifier.padding(5.dp)) {
+                Tab.entries.forEach {
+                    val on = tab == it
+                    Surface({ tab = it }, shape = CircleShape, color = if (on) Ink else Color.White,
+                        contentColor = if (on) Color.White else Ink) {
+                        Column(Modifier.width(88.dp).padding(vertical = 8.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                            Icon(when (it) { Tab.Explore -> Lucide.Globe; Tab.Places -> Lucide.Map; Tab.Favs -> Lucide.Heart },
+                                null, Modifier.size(20.dp))
+                            Text(it.label, style = MaterialTheme.typography.labelMedium)
                         }
                     }
-                }
-            }
-        },
-    ) { pad ->
-        Column(Modifier.fillMaxSize()
-            .background(Brush.verticalGradient(listOf(Lavender, Ivory), endY = 900f))
-            .padding(pad).padding(horizontal = 20.dp, vertical = 8.dp)) {
-            Updates(showButton = false)
-            if (tab == Tab.Explore || tab == Tab.Saved) {
-                Box {
-                    TextButton({ menu = true }) {
-                        Icon(Icons.Outlined.LocationOn, null)
-                        Text(city, Modifier.padding(horizontal = 6.dp))
-                        Icon(Icons.Outlined.ArrowDropDown, "Change city")
-                    }
-                    DropdownMenu(menu, { menu = false }) {
-                        cities.forEach {
-                            DropdownMenuItem(text = { Text(it) }, onClick = { onCity(it); menu = false })
-                        }
-                    }
-                }
-            }
-            Text(when (tab) {
-                Tab.Explore -> "Where to in $city?"
-                Tab.Saved -> "Your saved places"
-                else -> tab.label
-            }, style = MaterialTheme.typography.displaySmall)
-            when (tab) {
-                Tab.Explore -> PlacesList(city)
-                Tab.Saved -> PlacesList(city, savedOnly = true)
-                Tab.Add -> AdminScreen(city)
-                Tab.Map -> Text("The map is not built yet.", Modifier.padding(top = 16.dp), color = Muted)
-                Tab.Profile -> {
-                    Text("Signed in as $email", Modifier.padding(vertical = 16.dp))
-                    OutlinedButton({ scope.launch { signOut(context) } }) { Text("Sign out") }
-                    Text("Version ${BuildConfig.VERSION_NAME}", Modifier.padding(vertical = 16.dp), color = Muted)
-                    Updates(showButton = true)
                 }
             }
         }

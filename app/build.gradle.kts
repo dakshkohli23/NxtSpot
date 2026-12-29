@@ -3,12 +3,21 @@ plugins {
     id("org.jetbrains.kotlin.android")
     id("org.jetbrains.kotlin.plugin.compose")
 }
+// Nunito is fetched from the Fontsource CDN while building
+listOf(400, 600, 800).forEach { w ->
+    val font = file("src/main/res/font/nunito_$w.ttf")
+    if (!font.exists()) {
+        font.parentFile.mkdirs()
+        val url = uri("https://cdn.jsdelivr.net/fontsource/fonts/nunito@5/latin-$w-normal.ttf").toURL()
+        font.writeBytes(url.readBytes())
+    }
+}
 android {
     namespace = "com.nxtspot.app"
     compileSdk = 36
     defaultConfig {
         applicationId = "com.nxtspot.app"
-        minSdk = 26
+        minSdk = 28
         targetSdk = 36
         versionCode = System.getenv("GITHUB_RUN_NUMBER")?.toInt() ?: 1
         versionName = "0.3.${System.getenv("GITHUB_RUN_NUMBER") ?: "0"}"
@@ -30,6 +39,7 @@ android {
 }
 dependencies {
     implementation("io.coil-kt:coil-compose:2.7.0")
+    implementation("com.composables:icons-lucide-android:1.1.0")
     val bom = platform("androidx.compose:compose-bom:2025.06.01")
     implementation(bom)
     implementation("androidx.compose.material3:material3")
