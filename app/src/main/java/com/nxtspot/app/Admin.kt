@@ -49,7 +49,8 @@ private fun place(city: String, parts: List<String>) = JSONObject()
     .put("city", city).put("status", "approved")
     .put("name", parts[0]).put("category", parts[1])
     .put("locality", parts.getOrElse(2) { "" })
-    .put("description", parts.drop(3).joinToString(" | "))
+    .put("description", parts.getOrElse(3) { "" })
+    .put("image_url", parts.getOrElse(4) { "" })
 
 @Composable
 fun AdminScreen(currentCity: String) {
@@ -58,7 +59,7 @@ fun AdminScreen(currentCity: String) {
     var admin by remember { mutableStateOf<Boolean?>(null) }
     var city by remember { mutableStateOf(currentCity) }
     var many by remember { mutableStateOf(false) }
-    val fields = remember { mutableStateListOf("", "", "", "") }
+    val fields = remember { mutableStateListOf("", "", "", "", "") }
     var bulk by remember { mutableStateOf("") }
     var message by remember { mutableStateOf("") }
     var busy by remember { mutableStateOf(false) }
@@ -111,10 +112,10 @@ fun AdminScreen(currentCity: String) {
                     Text(if (many) "Add one place" else "Add many at once")
                 }
                 if (many) {
-                    Text("One place per line: name | category | locality | description", color = Muted)
+                    Text("One place per line: name | category | locality | description | photo link", color = Muted)
                     OutlinedTextField(bulk, { bulk = it }, Modifier.fillMaxWidth(), minLines = 6)
                 } else {
-                    listOf("Name", "Category", "Locality", "Description").forEachIndexed { i, label ->
+                    listOf("Name", "Category", "Locality", "Description", "Photo link (https)").forEachIndexed { i, label ->
                         OutlinedTextField(fields[i], { fields[i] = it }, Modifier.fillMaxWidth(), label = { Text(label) })
                     }
                 }

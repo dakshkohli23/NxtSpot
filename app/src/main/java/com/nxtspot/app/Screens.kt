@@ -19,6 +19,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -119,12 +120,12 @@ fun CityPicker(onCity: (String) -> Unit) {
     }
 }
 
-private enum class Tab(val label: String, val icon: ImageVector, val empty: String) {
-    Explore("Explore", Icons.Outlined.Home, ""),
-    Map("Map", Icons.Outlined.Place, "The map is not built yet."),
-    Add("Add", Icons.Outlined.Add, ""),
-    Saved("Saved", Icons.Outlined.FavoriteBorder, "Saving places is not available yet."),
-    Profile("Profile", Icons.Outlined.Person, ""),
+private enum class Tab(val label: String, val icon: ImageVector) {
+    Explore("Explore", Icons.Outlined.Home),
+    Map("Map", Icons.Outlined.Place),
+    Add("Add", Icons.Outlined.Add),
+    Saved("Saved", Icons.Outlined.FavoriteBorder),
+    Profile("Profile", Icons.Outlined.Person),
 }
 
 @Composable
@@ -135,20 +136,30 @@ fun Home(city: String, email: String, onCity: (String) -> Unit) {
     val scope = rememberCoroutineScope()
     Scaffold(
         bottomBar = {
-            Surface(Modifier.navigationBarsPadding().padding(16.dp),
-                shape = MaterialTheme.shapes.extraLarge, shadowElevation = 6.dp) {
-                NavigationBar(containerColor = Ivory, windowInsets = WindowInsets(0)) {
-                    Tab.entries.forEach {
-                        NavigationBarItem(tab == it, { tab = it }, { Icon(it.icon, null) }, label = { Text(it.label) })
+            Box(Modifier.fillMaxWidth().navigationBarsPadding().padding(12.dp), contentAlignment = Alignment.Center) {
+                Surface(shape = CircleShape, color = Color.White, shadowElevation = 8.dp) {
+                    Row(Modifier.padding(6.dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                        Tab.entries.forEach {
+                            val on = tab == it
+                            Surface({ tab = it }, shape = CircleShape, color = if (on) Ink else Color.White,
+                                contentColor = if (on) Color.White else Ink) {
+                                Row(Modifier.height(48.dp).padding(horizontal = 14.dp), verticalAlignment = Alignment.CenterVertically) {
+                                    Icon(it.icon, it.label)
+                                    if (on) Text(it.label, Modifier.padding(start = 6.dp))
+                                }
+                            }
+                        }
                     }
                 }
             }
         },
     ) { pad ->
-        Column(Modifier.fillMaxSize().padding(pad).padding(24.dp)) {
+        Column(Modifier.fillMaxSize()
+            .background(Brush.verticalGradient(listOf(Lavender, Ivory), endY = 900f))
+            .padding(pad).padding(horizontal = 20.dp, vertical = 8.dp)) {
             Updates(showButton = false)
-            if (tab == Tab.Explore) {
-                Box(Modifier.align(Alignment.CenterHorizontally)) {
+            if (tab == Tab.Explore || tab == Tab.Saved) {
+                Box {
                     TextButton({ menu = true }) {
                         Icon(Icons.Outlined.LocationOn, null)
                         Text(city, Modifier.padding(horizontal = 6.dp))
@@ -160,21 +171,23 @@ fun Home(city: String, email: String, onCity: (String) -> Unit) {
                         }
                     }
                 }
-                Spacer(Modifier.height(24.dp))
             }
-            Text(if (tab == Tab.Explore) "Explore $city" else tab.label,
-                style = MaterialTheme.typography.displaySmall)
-            if (tab == Tab.Profile) {
-                Text("Signed in as $email", Modifier.padding(vertical = 16.dp))
-                OutlinedButton({ scope.launch { signOut(context) } }) { Text("Sign out") }
-                Text("Version ${BuildConfig.VERSION_NAME}", Modifier.padding(top = 24.dp), color = Muted)
-                Updates(showButton = true)
-            } else if (tab == Tab.Explore) {
-                PlacesList(city)
-            } else if (tab == Tab.Add) {
-                AdminScreen(city)
-            } else {
-                Text(tab.empty, Modifier.padding(top = 16.dp), color = Muted)
+            Text(when (tab) {
+                Tab.Explore -> "Where to in $city?"
+                Tab.Saved -> "Your saved places"
+                else -> tab.label
+            }, style = MaterialTheme.typography.displaySmall)
+            when (tab) {
+                Tab.Explore -> PlacesList(city)
+                Tab.Saved -> PlacesList(city, savedOnly = true)
+                Tab.Add -> AdminScreen(city)
+                Tab.Map -> Text("The map is not built yet.", Modifier.padding(top = 16.dp), color = Muted)
+                Tab.Profile -> {
+                    Text("Signed in as $email", Modifier.padding(vertical = 16.dp))
+                    OutlinedButton({ scope.launch { signOut(context) } }) { Text("Sign out") }
+                    Text("Version ${BuildConfig.VERSION_NAME}", Modifier.padding(vertical = 16.dp), color = Muted)
+                    Updates(showButton = true)
+                }
             }
         }
     }

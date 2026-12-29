@@ -29,6 +29,7 @@ android {
     buildFeatures { compose = true; buildConfig = true }
 }
 dependencies {
+    implementation("io.coil-kt:coil-compose:2.7.0")
     val bom = platform("androidx.compose:compose-bom:2025.06.01")
     implementation(bom)
     implementation("androidx.compose.material3:material3")
