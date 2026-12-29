@@ -26,6 +26,8 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.activity.compose.BackHandler
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.Crossfade
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import com.composables.icons.lucide.*
@@ -131,39 +133,34 @@ fun Home(city: String, email: String, onCity: (String) -> Unit) {
     var tab by rememberSaveable { mutableStateOf(Tab.Explore) }
     var profile by rememberSaveable { mutableStateOf(false) }
     val context = LocalContext.current
-    val scope = rememberCoroutineScope()
+    val stored by remember { context.authStore.data }.collectAsState(initial = null)
+    val name = stored?.get(NAME) ?: email.substringBefore('@')
+    LaunchedEffect(Unit) { loadName(context) }
     Updates(showButton = false)
-    if (profile) {
-        BackHandler { profile = false }
-        Column(Modifier.fillMaxSize().safeDrawingPadding().verticalScroll(rememberScrollState()).padding(24.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            IconButton({ profile = false }) { Icon(Lucide.ArrowLeft, "Back") }
-            Text("Profile", style = MaterialTheme.typography.displaySmall)
-            Text(email, color = Muted)
-            AdminScreen(city)
-            Updates(showButton = true)
-            OutlinedButton({ scope.launch { signOut(context) } }) { Text("Sign out") }
-            Text("Version ${BuildConfig.VERSION_NAME}", color = Muted)
-        }
-        return
-    }
-    Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Lavender, Ivory)))) {
-        when (tab) {
-            Tab.Explore -> PlacesList(city, false, onCity) { profile = true }
-            Tab.Favs -> PlacesList(city, true, onCity) { profile = true }
-            Tab.Places -> Text("The map is coming next.", Modifier.align(Alignment.Center))
-        }
-        Surface(Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(12.dp),
-            shape = CircleShape, color = Color(0xFF3A3432), shadowElevation = 10.dp) {
-            Row(Modifier.padding(6.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                Tab.entries.forEach {
-                    val on = tab == it
-                    Surface({ tab = it }, shape = CircleShape, color = if (on) Accent else Color.Transparent,
-                        contentColor = Color.White) {
-                        Row(Modifier.height(48.dp).padding(horizontal = 18.dp), verticalAlignment = Alignment.CenterVertically) {
-                            Icon(when (it) { Tab.Explore -> Lucide.House; Tab.Places -> Lucide.Map; Tab.Favs -> Lucide.Heart },
-                                it.label, Modifier.size(22.dp))
-                            if (on) Text(it.label, Modifier.padding(start = 8.dp))
+    AnimatedContent(profile, label = "profile") { showProfile ->
+        if (showProfile) {
+            BackHandler { profile = false }
+            Profile(city, name, email, { profile = false }) { profile = false; tab = Tab.Favs }
+        } else Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Lavender, Ivory)))) {
+            Crossfade(tab, label = "tab") { current ->
+                when (current) {
+                    Tab.Explore -> PlacesList(city, false, name, onCity) { profile = true }
+                    Tab.Favs -> PlacesList(city, true, name, onCity) { profile = true }
+                    Tab.Places -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { Text("The map is coming next.") }
+                }
+            }
+            Surface(Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(12.dp),
+                shape = CircleShape, color = Color.White, shadowElevation = 10.dp) {
+                Row(Modifier.padding(5.dp)) {
+                    Tab.entries.forEach {
+                        val on = tab == it
+                        Surface({ tab = it }, shape = CircleShape, color = if (on) Ink else Color.White,
+                            contentColor = if (on) Color.White else Ink) {
+                            Column(Modifier.width(88.dp).padding(vertical = 8.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                                Icon(when (it) { Tab.Explore -> Lucide.Globe; Tab.Places -> Lucide.Map; Tab.Favs -> Lucide.Heart },
+                                    null, Modifier.size(20.dp))
+                                Text(it.label, style = MaterialTheme.typography.labelMedium)
+                            }
                         }
                     }
                 }

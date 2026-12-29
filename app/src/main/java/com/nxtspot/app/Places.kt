@@ -4,6 +4,10 @@ import com.composables.icons.lucide.*
 import androidx.compose.foundation.lazy.rememberLazyListState
 import org.json.JSONObject
 import androidx.compose.foundation.border
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.slideInVertically
+import androidx.compose.ui.graphics.vector.ImageVector
 import android.content.Context
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -75,8 +79,9 @@ private suspend fun fetch(city: String): List<Place> = withContext(Dispatchers.I
     }
 }
 
-private val Context.savedStore by preferencesDataStore("saved")
-private val SAVED = stringSetPreferencesKey("ids")
+val Context.savedStore by preferencesDataStore("saved")
+val SAVED = stringSetPreferencesKey("ids")
+val VISITED = stringSetPreferencesKey("visited")
 
 @Composable
 private fun Photo(p: Place, modifier: Modifier) = Box(modifier.background(Lavender), contentAlignment = Alignment.Center) {
@@ -96,7 +101,7 @@ private fun Heart(saved: Boolean, modifier: Modifier, onClick: () -> Unit) =
 private val fade = Brush.verticalGradient(listOf(Color.Transparent, Color(0xCC000000)))
 
 @Composable
-fun PlacesList(city: String, savedOnly: Boolean, onCity: (String) -> Unit, onProfile: () -> Unit) {
+fun PlacesList(city: String, savedOnly: Boolean, user: String, onCity: (String) -> Unit, onProfile: () -> Unit) {
     val listState = rememberLazyListState()
     var places by remember(city) { mutableStateOf<List<Place>?>(null) }
     var error by remember(city) { mutableStateOf("") }
@@ -110,6 +115,15 @@ fun PlacesList(city: String, savedOnly: Boolean, onCity: (String) -> Unit, onPro
     LaunchedEffect(Unit) { admin = isAdmin(context) }
     val scope = rememberCoroutineScope()
     val saved by remember { context.savedStore.data.map { it[SAVED] ?: emptySet() } }.collectAsState(emptySet())
+    val visited by remember { context.savedStore.data.map { it[VISITED] ?: emptySet() } }.collectAsState(emptySet())
+    fun markVisited(id: String) {
+        scope.launch {
+            context.savedStore.edit {
+                val now = it[VISITED] ?: emptySet()
+                it[VISITED] = if (id in now) now - id else now + id
+            }
+        }
+    }
     fun toggle(id: String) {
         scope.launch {
             context.savedStore.edit {
@@ -132,7 +146,7 @@ fun PlacesList(city: String, savedOnly: Boolean, onCity: (String) -> Unit, onPro
 
     val all = places.orEmpty().filter { !savedOnly || it.id in saved }
     val shown = all.filter { p ->
-        (category.isEmpty() || p.category == category) &&
+        (category.isEmpty() || sameCategory(p.category, category)) &&
             listOf(p.name, p.locality, p.category).any { it.contains(query.trim(), ignoreCase = true) }
     }
     val pad = Modifier.padding(horizontal = 20.dp)
@@ -141,7 +155,7 @@ fun PlacesList(city: String, savedOnly: Boolean, onCity: (String) -> Unit, onPro
         item {
             if (savedOnly) Text("Your favs in $city", pad.statusBarsPadding().padding(top = 16.dp),
                 style = MaterialTheme.typography.displaySmall)
-            else Hero(city, places?.size, onProfile)
+            else Hero(city, places?.size, user, onCity, onProfile)
         }
         if (error.isNotEmpty()) item {
             Column(pad) {
@@ -154,25 +168,13 @@ fun PlacesList(city: String, savedOnly: Boolean, onCity: (String) -> Unit, onPro
             TextField(query, { query = it }, pad.fillMaxWidth(), singleLine = true,
                 placeholder = { Text("Search places or areas") },
                 leadingIcon = { Icon(Lucide.Search, null) }, shape = CircleShape,
-                trailingIcon = { CityButton(city, onCity) },
                 colors = TextFieldDefaults.colors(
                     focusedContainerColor = Color.White, unfocusedContainerColor = Color.White,
                     focusedIndicatorColor = Color.Transparent, unfocusedIndicatorColor = Color.Transparent))
         }
-        item {
-            LazyRow(horizontalArrangement = Arrangement.spacedBy(14.dp), contentPadding = PaddingValues(horizontal = 20.dp)) {
-                items(all.filter { it.category.isNotEmpty() }.distinctBy { it.category }) { c ->
-                    val on = category == c.category
-                    Column(Modifier.width(68.dp).clickable { category = if (on) "" else c.category },
-                        horizontalAlignment = Alignment.CenterHorizontally) {
-                        Photo(c.copy(name = c.category), Modifier.size(64.dp)
-                            .border(2.dp, if (on) Accent else Color.Transparent, CircleShape).padding(4.dp).clip(CircleShape))
-                        Text(c.category, maxLines = 1, style = MaterialTheme.typography.labelMedium,
-                            color = if (on) Accent else Ink)
-                    }
-                }
-            }
-        }
+        item { Text("Explore by category", pad, style = MaterialTheme.typography.headlineSmall) }
+        item { CategoryGrid(category) { category = it } }
+        if (category.isNotEmpty() && shown.isEmpty()) item { Text("No $category listed in $city yet.", pad) }
         if (all.isEmpty() && places != null) item {
             Text(modifier = pad, text = if (savedOnly) "Tap the heart on a place to save it here." else "No places in $city yet.")
         }
@@ -209,7 +211,7 @@ fun PlacesList(city: String, savedOnly: Boolean, onCity: (String) -> Unit, onPro
             item { Text("All places", pad, style = MaterialTheme.typography.headlineSmall) }
         }
         items(shown) { p ->
-            Surface({ open = p }, pad, shape = RoundedCornerShape(22.dp), color = Color.White) {
+            Surface({ open = p }, pad.animateItem(), shape = RoundedCornerShape(22.dp), color = Color.White) {
                 Row(Modifier.fillMaxWidth().padding(10.dp), verticalAlignment = Alignment.CenterVertically) {
                     Photo(p, Modifier.size(76.dp).clip(RoundedCornerShape(16.dp)))
                     Column(Modifier.weight(1f).padding(horizontal = 12.dp)) {
@@ -253,6 +255,24 @@ fun PlacesList(city: String, savedOnly: Boolean, onCity: (String) -> Unit, onPro
                         }
                     }, Modifier.fillMaxWidth().height(56.dp),
                         colors = ButtonDefaults.buttonColors(containerColor = Accent)) { Text("Get directions") }
+                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        val been = p.id in visited
+                        FilledTonalButton({
+                            markVisited(p.id)
+                            Toast.makeText(context, if (been) "Removed from visited" else "Visited! +10 points", Toast.LENGTH_SHORT).show()
+                        }, Modifier.weight(1f).height(52.dp)) {
+                            Icon(Lucide.CircleCheck, null, Modifier.size(18.dp))
+                            Text(if (been) " Visited" else " I've been here")
+                        }
+                        OutlinedButton({
+                            val send = Intent(Intent.ACTION_SEND).setType("text/plain")
+                                .putExtra(Intent.EXTRA_TEXT, "${p.name}, ${p.locality}, $city (found on NxtSpot)")
+                            context.startActivity(Intent.createChooser(send, "Share place"))
+                        }, Modifier.weight(1f).height(52.dp)) {
+                            Icon(Lucide.Share2, null, Modifier.size(18.dp))
+                            Text(" Share")
+                        }
+                    }
                     if (admin) OutlinedButton({ editing = p }, Modifier.fillMaxWidth().height(52.dp)) { Text("Edit listing") }
                 }
             }
@@ -267,22 +287,6 @@ fun PlacesList(city: String, savedOnly: Boolean, onCity: (String) -> Unit, onPro
     }
 }
 
-@Composable
-private fun CityButton(city: String, onCity: (String) -> Unit) {
-    var menu by remember { mutableStateOf(false) }
-    Box(Modifier.padding(end = 6.dp)) {
-        Surface({ menu = true }, shape = CircleShape, color = Accent, contentColor = Color.White) {
-            Row(Modifier.padding(horizontal = 10.dp, vertical = 8.dp)) {
-                Text(city, style = MaterialTheme.typography.labelMedium)
-                Icon(Lucide.ChevronDown, "Change city", Modifier.size(14.dp))
-            }
-        }
-        DropdownMenu(menu, { menu = false }) {
-            cities.forEach { DropdownMenuItem(text = { Text(it) }, onClick = { onCity(it); menu = false }) }
-        }
-    }
-}
-
 var heroVersion by mutableLongStateOf(System.currentTimeMillis() / 3_600_000)
 
 private val coords = mapOf("Ghaziabad" to "28.67&longitude=77.45", "Noida" to "28.54&longitude=77.39", "Delhi" to "28.61&longitude=77.21")
@@ -293,51 +297,98 @@ private val blurbs = mapOf(
 )
 private val Mint = Color(0xFF3DFCB0)
 
-private suspend fun temperature(city: String): String = withContext(Dispatchers.IO) {
+private data class Weather(val temp: Int, val feels: Int, val humidity: Int, val wind: Int, val code: Int)
+
+private suspend fun weather(city: String): Weather? = withContext(Dispatchers.IO) {
     try {
-        val c = URL("https://api.open-meteo.com/v1/forecast?current=temperature_2m&latitude=${coords[city]}")
-            .openConnection() as HttpURLConnection
+        val c = URL("https://api.open-meteo.com/v1/forecast?current=temperature_2m,apparent_temperature," +
+            "relative_humidity_2m,wind_speed_10m,weather_code&latitude=${coords[city]}").openConnection() as HttpURLConnection
         c.connectTimeout = 10000
         c.readTimeout = 10000
-        val json = JSONObject(c.inputStream.bufferedReader().use { it.readText() })
-        "${json.getJSONObject("current").getDouble("temperature_2m").toInt()}°C"
+        val j = JSONObject(c.inputStream.bufferedReader().use { it.readText() }).getJSONObject("current")
+        Weather(j.getInt("temperature_2m"), j.getInt("apparent_temperature"), j.getInt("relative_humidity_2m"),
+            j.getInt("wind_speed_10m"), j.getInt("weather_code"))
     } catch (_: IOException) {
-        ""
+        null
     } catch (_: JSONException) {
-        ""
+        null
     }
 }
 
+private fun sky(code: Int) = when (code) {
+    0 -> Lucide.Sun to "Clear"
+    45, 48 -> Lucide.CloudFog to "Foggy"
+    in 51..67, in 80..82 -> Lucide.CloudRain to "Rainy"
+    in 71..77, 85, 86 -> Lucide.Snowflake to "Snowy"
+    in 95..99 -> Lucide.CloudLightning to "Thunderstorm"
+    else -> Lucide.Cloud to "Cloudy"
+}
+
 @Composable
-private fun Hero(city: String, count: Int?, onProfile: () -> Unit) {
-    var temp by remember(city) { mutableStateOf("") }
-    LaunchedEffect(city) { temp = temperature(city) }
-    Column(Modifier.statusBarsPadding().padding(start = 20.dp, end = 20.dp, top = 12.dp),
-        verticalArrangement = Arrangement.spacedBy(14.dp)) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Surface(onProfile, Modifier.size(48.dp), shape = CircleShape, color = Color.White, shadowElevation = 2.dp) {
-                Box(contentAlignment = Alignment.Center) { Icon(Lucide.User, "Profile") }
+private fun Stat(icon: ImageVector, text: String) = Row(verticalAlignment = Alignment.CenterVertically) {
+    Icon(icon, null, Modifier.size(16.dp), tint = Mint)
+    Text(" $text", style = MaterialTheme.typography.bodySmall)
+}
+
+@Composable
+private fun Hero(city: String, count: Int?, user: String, onCity: (String) -> Unit, onProfile: () -> Unit) {
+    var menu by remember { mutableStateOf(false) }
+    var now by remember(city) { mutableStateOf<Weather?>(null) }
+    var shown by remember { mutableStateOf(false) }
+    LaunchedEffect(Unit) { shown = true }
+    LaunchedEffect(city) { now = weather(city) }
+    val hour = java.util.Calendar.getInstance().get(java.util.Calendar.HOUR_OF_DAY)
+    val greeting = if (hour < 12) "Good morning" else if (hour < 17) "Good afternoon" else "Good evening"
+    Box(Modifier.fillMaxWidth().height(600.dp).clip(RoundedCornerShape(bottomStart = 32.dp, bottomEnd = 32.dp))
+        .background(Color(0xFF0D1522))) {
+        AsyncImage("${BuildConfig.SUPABASE_URL.trimEnd('/')}/storage/v1/object/public/photos/city-$city.jpg?v=$heroVersion",
+            null, Modifier.matchParentSize(), contentScale = ContentScale.Crop)
+        Box(Modifier.matchParentSize().background(Brush.verticalGradient(listOf(Color(0x990D1522), Color(0x330D1522), Color(0xF20D1522)))))
+        Row(Modifier.fillMaxWidth().statusBarsPadding().padding(20.dp), verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                Text("$greeting,", color = Color(0xCCFFFFFF))
+                Text(user, color = Color.White, maxLines = 1, style = MaterialTheme.typography.headlineSmall)
             }
-            Column(Modifier.padding(start = 12.dp)) {
-                Text("Hello, explorer", style = MaterialTheme.typography.titleMedium)
-                Text("NxtSpot", color = Muted, style = MaterialTheme.typography.bodySmall)
+            Surface(onProfile, Modifier.size(48.dp), shape = CircleShape, color = Mint, contentColor = Ink) {
+                Box(contentAlignment = Alignment.Center) { Text(user.take(1).uppercase(), style = MaterialTheme.typography.headlineSmall) }
             }
         }
-        Text("Let's plan your day", style = MaterialTheme.typography.displaySmall)
-        Box(Modifier.fillMaxWidth().height(220.dp).clip(RoundedCornerShape(28.dp)).background(Color(0xFF3A3432))) {
-            AsyncImage("${BuildConfig.SUPABASE_URL.trimEnd('/')}/storage/v1/object/public/photos/city-$city.jpg?v=$heroVersion",
-                null, Modifier.matchParentSize(), contentScale = ContentScale.Crop)
-            Box(Modifier.matchParentSize().background(fade))
-            Surface(Modifier.align(Alignment.TopEnd).padding(12.dp), shape = RoundedCornerShape(16.dp),
-                color = Accent, contentColor = Color.White) {
-                Column(Modifier.padding(12.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                    Text(temp.ifEmpty { "--" }, style = MaterialTheme.typography.headlineSmall)
-                    Text("Weather by Open-Meteo.com", style = MaterialTheme.typography.bodySmall)
+        androidx.compose.animation.AnimatedVisibility(shown, Modifier.align(Alignment.BottomStart),
+            enter = fadeIn(tween(600)) + slideInVertically(tween(600)) { it / 4 }) {
+            Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Box {
+                    Surface({ menu = true }, shape = CircleShape, color = Color(0x55000000), contentColor = Color.White) {
+                        Row(Modifier.padding(horizontal = 14.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                            Icon(Lucide.MapPin, null, Modifier.size(16.dp), tint = Mint)
+                            Text(" Change city ")
+                            Icon(Lucide.ChevronDown, null, Modifier.size(16.dp))
+                        }
+                    }
+                    DropdownMenu(menu, { menu = false }) {
+                        cities.forEach { DropdownMenuItem(text = { Text(it) }, onClick = { onCity(it); menu = false }) }
+                    }
                 }
-            }
-            Column(Modifier.align(Alignment.BottomStart).padding(18.dp)) {
-                Text(city, color = Color.White, style = MaterialTheme.typography.displaySmall)
-                Text(if (count == null) "Loading places" else "$count places listed", color = Color.White)
+                Text(city, color = Mint, style = MaterialTheme.typography.displaySmall.copy(fontSize = 48.sp, lineHeight = 54.sp))
+                Text(blurbs[city].orEmpty(), color = Color(0xCCFFFFFF))
+                Surface(Modifier.fillMaxWidth(), shape = RoundedCornerShape(20.dp), color = Color(0x26FFFFFF), contentColor = Color.White) {
+                    Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                        val w = now
+                        if (w == null) Text("Weather unavailable") else {
+                            val (icon, label) = sky(w.code)
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Icon(icon, null, Modifier.size(34.dp))
+                                Text("  ${w.temp}°C  $label", style = MaterialTheme.typography.headlineSmall)
+                            }
+                            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                                Stat(Lucide.Thermometer, "Feels ${w.feels}°")
+                                Stat(Lucide.Droplets, "${w.humidity}%")
+                                Stat(Lucide.Wind, "${w.wind} km/h")
+                            }
+                        }
+                        Stat(Lucide.MapPin, if (count == null) "Loading places" else "$count places listed")
+                        Text("Weather by Open-Meteo.com", color = Color(0x99FFFFFF), style = MaterialTheme.typography.bodySmall)
+                    }
+                }
             }
         }
     }

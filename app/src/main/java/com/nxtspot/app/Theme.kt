@@ -9,9 +9,9 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
 
-val Ivory = Color(0xFFFAF9F7)
-val Accent = Color(0xFFFF6B2C)
-val Lavender = Color(0xFFF1ECE6)
+val Ivory = Color(0xFFF8F7F3)
+val Accent = Color(0xFF6C68A8)
+val Lavender = Color(0xFFEAE8F5)
 val Ink = Color(0xFF242323)
 val Muted = Color(0xFF6D6A70)
 

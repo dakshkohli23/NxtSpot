@@ -28,6 +28,7 @@ val REFRESH = stringPreferencesKey("refresh_token")
 val ACCESS = stringPreferencesKey("access_token")
 val EMAIL = stringPreferencesKey("email")
 val USER = stringPreferencesKey("user_id")
+val NAME = stringPreferencesKey("username")
 
 class ApiError(val code: Int, message: String) : Exception(message)
 

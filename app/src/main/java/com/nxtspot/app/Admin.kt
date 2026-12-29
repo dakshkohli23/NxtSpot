@@ -1,5 +1,13 @@
 package com.nxtspot.app
 
+import android.widget.Toast
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
+import coil.compose.AsyncImage
+import com.composables.icons.lucide.*
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.ImageDecoder
@@ -90,101 +98,114 @@ private fun place(city: String, parts: List<String>) = JSONObject()
     
 
 @Composable
-fun AdminScreen(currentCity: String) {
+fun AddListing(currentCity: String, onClose: () -> Unit) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
-    var admin by remember { mutableStateOf<Boolean?>(null) }
     var city by remember { mutableStateOf(currentCity) }
     var many by remember { mutableStateOf(false) }
-    val fields = remember { mutableStateListOf("", "", "", "") }
+    var name by remember { mutableStateOf("") }
+    var category by remember { mutableStateOf("") }
+    var locality by remember { mutableStateOf("") }
+    var about by remember { mutableStateOf("") }
     var bulk by remember { mutableStateOf("") }
-    var message by remember { mutableStateOf("") }
-    var busy by remember { mutableStateOf(false) }
     var photo by remember { mutableStateOf<Uri?>(null) }
+    var stage by remember { mutableStateOf("") }
+    var busy by remember { mutableStateOf(false) }
+    fun toast(text: String) = Toast.makeText(context, text, Toast.LENGTH_LONG).show()
     val pickPhoto = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { photo = it }
     val pickHeader = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
         if (uri != null) scope.launch {
-            message = "Uploading..."
+            busy = true
+            stage = "Uploading header photo..."
             try {
                 upload(context, uri, "city-$city.jpg")
                 heroVersion = System.currentTimeMillis()
-                message = "$city header photo updated."
+                toast("$city header photo updated")
             } catch (e: IOException) {
-                message = e.message.orEmpty()
+                toast(e.message.orEmpty())
             }
+            busy = false
         }
     }
     val images = PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
 
-    LaunchedEffect(Unit) {
-        try {
-            admin = send(context, "/rest/v1/admins?select=user_id").startsWith("[{")
-        } catch (e: IOException) {
-            message = e.message.orEmpty()
-        }
-    }
-
     fun save() {
-        val rows = if (many) bulk.lines().filter { it.isNotBlank() }.map { line -> line.split("|").map { it.trim() } }
-            else listOf(fields.map { it.trim() })
-        val bad = rows.indexOfFirst { it.size < 2 || it[0].isEmpty() || it[1].isEmpty() }
-        if (rows.isEmpty() || bad >= 0) {
-            message = if (many) "Line ${bad + 1} needs a name and a category." else "Enter a name and a category."
+        val rows = if (many) bulk.lines().filter { it.isNotBlank() }.map { l -> l.split("|").map { it.trim() } }
+            else listOf(listOf(name.trim(), category, locality.trim(), about.trim()))
+        if (rows.isEmpty() || rows.any { it.size < 2 || it[0].isEmpty() || it[1].isEmpty() }) {
+            toast("Every place needs a name and a category")
             return
         }
         busy = true
-        message = ""
         scope.launch {
             try {
                 val list = JSONArray()
                 rows.forEach { list.put(place(city, it)) }
                 val picked = photo
                 if (!many && picked != null) {
+                    stage = "Uploading photo..."
                     list.getJSONObject(0).put("image_url", upload(context, picked, "${UUID.randomUUID()}.jpg"))
                 }
+                stage = "Saving listing..."
                 send(context, "/rest/v1/places", list.toString())
-                message = "Added ${rows.size} to $city."
-                bulk = ""
-                photo = null
-                for (i in fields.indices) fields[i] = ""
+                toast("Added ${rows.size} to $city")
+                name = ""; locality = ""; about = ""; bulk = ""; category = ""; photo = null
             } catch (e: IOException) {
-                message = e.message.orEmpty()
+                toast(e.message.orEmpty())
             }
             busy = false
         }
     }
 
-    Column(
-        Modifier.imePadding(),
-        verticalArrangement = Arrangement.spacedBy(10.dp),
-    ) {
-        when (admin) {
-            null -> Text(message)
-            false -> {}
-            true -> {
-                Text("Add place", style = MaterialTheme.typography.headlineSmall)
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+    Dialog({ if (!busy) onClose() }, DialogProperties(usePlatformDefaultWidth = false)) {
+        Surface(Modifier.fillMaxSize()) {
+            Column(Modifier.safeDrawingPadding().verticalScroll(rememberScrollState()).padding(vertical = 16.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                val pad = Modifier.padding(horizontal = 20.dp).fillMaxWidth()
+                Row(Modifier.padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                    IconButton(onClose, enabled = !busy) { Icon(Lucide.ArrowLeft, "Back") }
+                    Text("New listing", style = MaterialTheme.typography.headlineSmall)
+                }
+                Row(pad, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     cities.forEach { FilterChip(city == it, { city = it }, { Text(it) }) }
                 }
-                TextButton({ many = !many; message = "" }) {
-                    Text(if (many) "Add one place" else "Add many at once")
+                Row(pad, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    FilterChip(!many, { many = false }, { Text("One place") })
+                    FilterChip(many, { many = true }, { Text("Many at once") })
                 }
                 if (many) {
-                    Text("One place per line: name | category | locality | description", color = Muted)
-                    OutlinedTextField(bulk, { bulk = it }, Modifier.fillMaxWidth(), minLines = 6)
+                    Text("One per line: name | category | locality | description", pad, color = Muted)
+                    OutlinedTextField(bulk, { bulk = it }, pad, minLines = 8)
                 } else {
-                    listOf("Name", "Category", "Locality", "Description").forEachIndexed { i, label ->
-                        OutlinedTextField(fields[i], { fields[i] = it }, Modifier.fillMaxWidth(), label = { Text(label) })
+                    Surface({ pickPhoto.launch(images) }, pad.height(190.dp), shape = RoundedCornerShape(24.dp), color = Lavender) {
+                        Box(contentAlignment = Alignment.Center) {
+                            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                                Icon(Lucide.ImagePlus, null, Modifier.size(36.dp))
+                                Text("Add a photo")
+                            }
+                            photo?.let { AsyncImage(it, "Selected photo", Modifier.fillMaxSize(), contentScale = ContentScale.Crop) }
+                        }
                     }
+                    Text(if (category.isEmpty()) "Pick a category" else "Category: $category", pad)
+                    CategoryGrid(category) { category = it }
+                    OutlinedTextField(name, { name = it }, pad, label = { Text("Name") }, singleLine = true,
+                        leadingIcon = { Icon(Lucide.Store, null) })
+                    OutlinedTextField(locality, { locality = it }, pad, label = { Text("Locality") }, singleLine = true,
+                        leadingIcon = { Icon(Lucide.MapPin, null) })
+                    OutlinedTextField(about, { about = it }, pad, label = { Text("Description") }, minLines = 3)
                 }
-                if (!many) OutlinedButton({ pickPhoto.launch(images) }) {
-                    Text(if (photo == null) "Choose photo" else "Photo selected. Change")
+                if (busy) {
+                    LinearProgressIndicator(pad)
+                    Text(stage, pad)
                 }
-                OutlinedButton({ pickHeader.launch(images) }) { Text("Set $city header photo") }
-                Button({ save() }, Modifier.fillMaxWidth(), enabled = !busy) {
-                    Text(if (many) "Add all places" else "Add place")
+                Button({ save() }, pad.height(56.dp), enabled = !busy) {
+                    Icon(Lucide.Plus, null)
+                    Text(if (many) " Add all places" else " Publish listing")
                 }
-                if (message.isNotEmpty()) Text(message)
+                OutlinedButton({ pickHeader.launch(images) }, pad.height(52.dp), enabled = !busy) {
+                    Icon(Lucide.ImagePlus, null)
+                    Text(" Set $city header photo")
+                }
             }
         }
     }

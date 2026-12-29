@@ -53,7 +53,10 @@ fun EditPlace(p: Place, currentCity: String, onClose: () -> Unit, onSaved: () ->
                 photo?.let { body.put("image_url", upload(context, it, "${UUID.randomUUID()}.jpg")) }
                 val result = send(context, "/rest/v1/places?id=eq.${p.id}", body.toString(),
                     "PATCH", "return=representation")
-                if (result.startsWith("[{")) onSaved()
+                if (result.startsWith("[{")) {
+                    android.widget.Toast.makeText(context, "Listing updated", android.widget.Toast.LENGTH_SHORT).show()
+                    onSaved()
+                }
                 else message = "Not saved. Run edit.sql and check you're an admin."
             } catch (e: IOException) {
                 message = e.message.orEmpty()
@@ -68,7 +71,8 @@ fun EditPlace(p: Place, currentCity: String, onClose: () -> Unit, onSaved: () ->
         text = {
             Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 OutlinedTextField(name, { name = it }, label = { Text("Name") })
-                OutlinedTextField(category, { category = it }, label = { Text("Category") })
+                Text("Category: $category")
+                CategoryGrid(category) { if (it.isNotEmpty()) category = it }
                 OutlinedTextField(locality, { locality = it }, label = { Text("Locality") })
                 OutlinedTextField(about, { about = it }, label = { Text("Description") }, minLines = 3)
                 cities.forEach { FilterChip(city == it, { city = it }, { Text(it) }) }
