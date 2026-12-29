@@ -117,6 +117,7 @@ fun PlacesList(city: String, savedOnly: Boolean, user: String, onCity: (String) 
     var guideId by remember(city) { mutableStateOf("") }
     var pinning by remember(city) { mutableStateOf<Place?>(null) }
     var refreshing by remember { mutableStateOf(false) }
+    var events by remember(city) { mutableStateOf<List<Event>>(emptyList()) }
     val context = LocalContext.current
     var admin by remember { mutableStateOf(false) }
     var editing by remember { mutableStateOf<Place?>(null) }
@@ -152,6 +153,7 @@ fun PlacesList(city: String, savedOnly: Boolean, user: String, onCity: (String) 
             error = "Couldn't read the places list."
         }
         guides = loadGuides(context, city)
+        events = loadEvents(context, city)
         refreshing = false
     }
 
@@ -185,6 +187,10 @@ fun PlacesList(city: String, savedOnly: Boolean, user: String, onCity: (String) 
                 colors = TextFieldDefaults.colors(
                     focusedContainerColor = Color.White, unfocusedContainerColor = Color.White,
                     focusedIndicatorColor = Color.Transparent, unfocusedIndicatorColor = Color.Transparent))
+        }
+        if (!savedOnly && events.isNotEmpty()) {
+            item { Text("Coming up", pad, style = MaterialTheme.typography.headlineSmall) }
+            item { EventRow(events, city, admin) { attempt++ } }
         }
         if (!savedOnly && guides.isNotEmpty()) {
             item { Text("Guides", pad, style = MaterialTheme.typography.headlineSmall) }

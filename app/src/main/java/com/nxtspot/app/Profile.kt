@@ -53,6 +53,7 @@ fun Profile(city: String, name: String, email: String, onBack: () -> Unit, onFav
     val scope = rememberCoroutineScope()
     var admin by remember { mutableStateOf(false) }
     var adding by remember { mutableStateOf(false) }
+    var addingEvent by remember { mutableStateOf(false) }
     var renaming by remember { mutableStateOf(false) }
     var draft by remember { mutableStateOf(name) }
     val favs by remember { context.savedStore.data.map { it[SAVED]?.size ?: 0 } }.collectAsState(0)
@@ -101,6 +102,9 @@ fun Profile(city: String, name: String, email: String, onBack: () -> Unit, onFav
                 Tile(Lucide.Heart, "My favs", 0xFFFCE4EC, Modifier.weight(1f), onFavs)
                 if (admin) Tile(Lucide.Plus, "Add listing", 0xFFE1F3E3, Modifier.weight(1f)) { adding = true }
             }
+            if (admin) Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                Tile(Lucide.Calendar, "Add event", 0xFFE3EEF9, Modifier.weight(1f)) { addingEvent = true }
+            }
             if (admin) Reports()
             Updates(showButton = true)
             OutlinedButton({ scope.launch { signOut(context) } }, Modifier.fillMaxWidth().height(52.dp)) {
@@ -111,6 +115,7 @@ fun Profile(city: String, name: String, email: String, onBack: () -> Unit, onFav
         }
     }
     if (adding) AddListing(city) { adding = false }
+    if (addingEvent) AddEvent(city) { addingEvent = false }
     if (renaming) AlertDialog(
         onDismissRequest = { renaming = false },
         title = { Text("Your name") },
