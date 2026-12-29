@@ -43,6 +43,7 @@ suspend fun send(context: Context, path: String, body: String? = null, method: S
             c.readTimeout = 15000
             c.setRequestProperty("apikey", BuildConfig.SUPABASE_KEY)
             c.setRequestProperty("Authorization", "Bearer $token")
+            if (method == "DELETE") c.requestMethod = method
             if (body != null) {
                 c.requestMethod = method
                 c.doOutput = true

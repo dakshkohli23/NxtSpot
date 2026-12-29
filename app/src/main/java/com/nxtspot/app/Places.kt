@@ -268,6 +268,7 @@ fun PlacesList(city: String, savedOnly: Boolean, user: String, onCity: (String) 
                             Text(" Share")
                         }
                     }
+                    Reviews(p.id)
                     if (admin) OutlinedButton({ editing = p }, Modifier.fillMaxWidth().height(52.dp)) { Text("Edit listing") }
                 }
             }

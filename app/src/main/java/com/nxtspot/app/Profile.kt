@@ -101,6 +101,7 @@ fun Profile(city: String, name: String, email: String, onBack: () -> Unit, onFav
                 Tile(Lucide.Heart, "My favs", 0xFFFCE4EC, Modifier.weight(1f), onFavs)
                 if (admin) Tile(Lucide.Plus, "Add listing", 0xFFE1F3E3, Modifier.weight(1f)) { adding = true }
             }
+            if (admin) Reports()
             Updates(showButton = true)
             OutlinedButton({ scope.launch { signOut(context) } }, Modifier.fillMaxWidth().height(52.dp)) {
                 Icon(Lucide.LogOut, null, Modifier.size(18.dp))
