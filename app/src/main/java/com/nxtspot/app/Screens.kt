@@ -146,6 +146,7 @@ fun Home(city: String, email: String, onCity: (String) -> Unit) {
         },
     ) { pad ->
         Column(Modifier.fillMaxSize().padding(pad).padding(24.dp)) {
+            Updates(showButton = false)
             if (tab == Tab.Explore) {
                 Box(Modifier.align(Alignment.CenterHorizontally)) {
                     TextButton({ menu = true }) {
@@ -167,6 +168,7 @@ fun Home(city: String, email: String, onCity: (String) -> Unit) {
                 Text("Signed in as $email", Modifier.padding(vertical = 16.dp))
                 OutlinedButton({ scope.launch { signOut(context) } }) { Text("Sign out") }
                 Text("Version ${BuildConfig.VERSION_NAME}", Modifier.padding(top = 24.dp), color = Muted)
+                Updates(showButton = true)
             } else if (tab == Tab.Explore) {
                 PlacesList(city)
             } else if (tab == Tab.Add) {

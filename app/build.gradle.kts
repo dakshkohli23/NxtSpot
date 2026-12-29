@@ -12,11 +12,14 @@ android {
         targetSdk = 36
         versionCode = System.getenv("GITHUB_RUN_NUMBER")?.toInt() ?: 1
         versionName = "0.3.${System.getenv("GITHUB_RUN_NUMBER") ?: "0"}"
+        buildConfigField("String", "REPO", "\"${System.getenv("GITHUB_REPOSITORY").orEmpty()}\"")
         buildConfigField("String", "SUPABASE_URL", "\"${System.getenv("SUPABASE_URL").orEmpty().trim()}\"")
         buildConfigField("String", "SUPABASE_KEY", "\"${System.getenv("SUPABASE_PUBLISHABLE_KEY").orEmpty().trim()}\"")
     }
     // Fixed test key, so new builds install over old ones
     val key = file("debug.keystore")
+    if (System.getenv("GITHUB_ACTIONS") == "true" && !key.exists())
+        throw GradleException("Add the DEBUG_KEYSTORE_BASE64 secret, or updates will not install")
     if (key.exists()) signingConfigs.getByName("debug") { storeFile = key }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
