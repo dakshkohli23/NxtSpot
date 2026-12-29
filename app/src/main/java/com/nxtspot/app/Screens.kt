@@ -122,7 +122,7 @@ fun CityPicker(onCity: (String) -> Unit) {
 private enum class Tab(val label: String, val icon: ImageVector, val empty: String) {
     Explore("Explore", Icons.Outlined.Home, ""),
     Map("Map", Icons.Outlined.Place, "The map is not built yet."),
-    Add("Add", Icons.Outlined.Add, "Adding places is not available yet."),
+    Add("Add", Icons.Outlined.Add, ""),
     Saved("Saved", Icons.Outlined.FavoriteBorder, "Saving places is not available yet."),
     Profile("Profile", Icons.Outlined.Person, ""),
 }
@@ -169,6 +169,8 @@ fun Home(city: String, email: String, onCity: (String) -> Unit) {
                 Text("Version ${BuildConfig.VERSION_NAME}", Modifier.padding(top = 24.dp), color = Muted)
             } else if (tab == Tab.Explore) {
                 PlacesList(city)
+            } else if (tab == Tab.Add) {
+                AdminScreen(city)
             } else {
                 Text(tab.empty, Modifier.padding(top = 16.dp), color = Muted)
             }

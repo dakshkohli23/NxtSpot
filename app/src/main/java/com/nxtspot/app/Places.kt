@@ -1,6 +1,11 @@
 package com.nxtspot.app
 
+import android.content.ActivityNotFoundException
+import android.content.Intent
+import android.net.Uri
+import android.widget.Toast
 import androidx.compose.foundation.horizontalScroll
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -47,6 +52,8 @@ fun PlacesList(city: String) {
     var places by remember(city) { mutableStateOf<List<Place>?>(null) }
     var error by remember(city) { mutableStateOf("") }
     var category by remember(city) { mutableStateOf("") }
+    var query by remember(city) { mutableStateOf("") }
+    val context = LocalContext.current
     var attempt by remember { mutableIntStateOf(0) }
 
     LaunchedEffect(city, attempt) {
@@ -73,17 +80,30 @@ fun PlacesList(city: String) {
                 TextButton({ attempt++ }) { Text("Refresh") }
             }
             else -> {
+                OutlinedTextField(query, { query = it }, Modifier.fillMaxWidth(),
+                    label = { Text("Search name, area or category") }, singleLine = true)
                 Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     all.map { it.category }.filter { it.isNotEmpty() }.distinct().forEach {
                         FilterChip(category == it, { category = if (category == it) "" else it }, { Text(it) })
                     }
                 }
                 LazyColumn {
-                    items(all.filter { category.isEmpty() || it.category == category }) { p ->
+                    items(all.filter { p ->
+                        (category.isEmpty() || p.category == category) &&
+                            listOf(p.name, p.locality, p.category).any { it.contains(query.trim(), ignoreCase = true) }
+                    }) { p ->
                         Column(Modifier.fillMaxWidth().padding(vertical = 14.dp)) {
                             Text(p.name, style = MaterialTheme.typography.headlineSmall)
                             Text(listOf(p.category, p.locality).filter { it.isNotEmpty() }.joinToString(", "), color = Muted)
                             if (p.about.isNotEmpty()) Text(p.about, Modifier.padding(top = 4.dp))
+                            TextButton({
+                                val where = Uri.encode("${p.name}, ${p.locality}, $city")
+                                try {
+                                    context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("geo:0,0?q=$where")))
+                                } catch (_: ActivityNotFoundException) {
+                                    Toast.makeText(context, "No maps app installed", Toast.LENGTH_SHORT).show()
+                                }
+                            }) { Text("Directions") }
                         }
                         HorizontalDivider()
                     }
