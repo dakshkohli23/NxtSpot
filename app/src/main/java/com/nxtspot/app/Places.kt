@@ -9,6 +9,7 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.slideInVertically
 import androidx.compose.ui.graphics.vector.ImageVector
 import android.content.Context
+import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.lazy.LazyRow
@@ -103,6 +104,7 @@ private fun Heart(saved: Boolean, modifier: Modifier, onClick: () -> Unit) =
 private val fade = Brush.verticalGradient(listOf(Color.Transparent, Color(0xCC000000)))
 
 @Composable
+@OptIn(ExperimentalMaterial3Api::class)
 fun PlacesList(city: String, savedOnly: Boolean, user: String, onCity: (String) -> Unit, onProfile: () -> Unit) {
     val listState = rememberLazyListState()
     var places by remember(city) { mutableStateOf<List<Place>?>(null) }
@@ -111,9 +113,14 @@ fun PlacesList(city: String, savedOnly: Boolean, user: String, onCity: (String) 
     var query by remember(city) { mutableStateOf("") }
     var open by remember(city) { mutableStateOf<Place?>(null) }
     var attempt by remember { mutableIntStateOf(0) }
+    var guides by remember(city) { mutableStateOf<List<Guide>>(emptyList()) }
+    var guideId by remember(city) { mutableStateOf("") }
+    var pinning by remember(city) { mutableStateOf<Place?>(null) }
+    var refreshing by remember { mutableStateOf(false) }
     val context = LocalContext.current
     var admin by remember { mutableStateOf(false) }
     var editing by remember { mutableStateOf<Place?>(null) }
+    var deleting by remember { mutableStateOf<Place?>(null) }
     LaunchedEffect(Unit) { admin = isAdmin(context) }
     val scope = rememberCoroutineScope()
     val saved by remember { context.savedStore.data.map { it[SAVED] ?: emptySet() } }.collectAsState(emptySet())
@@ -144,14 +151,19 @@ fun PlacesList(city: String, savedOnly: Boolean, user: String, onCity: (String) 
         } catch (e: JSONException) {
             error = "Couldn't read the places list."
         }
+        guides = loadGuides(context, city)
+        refreshing = false
     }
 
     val all = places.orEmpty().filter { !savedOnly || it.id in saved }
+    val guide = guides.firstOrNull { it.id == guideId }
     val shown = all.filter { p ->
+        (guide == null || p.id in guide.places) &&
         (category.isEmpty() || sameCategory(p.category, category)) &&
             listOf(p.name, p.locality, p.category).any { it.contains(query.trim(), ignoreCase = true) }
     }
     val pad = Modifier.padding(horizontal = 20.dp)
+    PullToRefreshBox(refreshing, { refreshing = true; attempt++ }) {
     LazyColumn(state = listState, verticalArrangement = Arrangement.spacedBy(14.dp),
         contentPadding = PaddingValues(bottom = 110.dp)) {
         item {
@@ -165,7 +177,7 @@ fun PlacesList(city: String, savedOnly: Boolean, user: String, onCity: (String) 
                 TextButton({ attempt++ }) { Text("Try again") }
             }
         }
-        if (places == null && error.isEmpty()) item { LinearProgressIndicator(pad.fillMaxWidth()) }
+        if (places == null && error.isEmpty()) item { Skeleton() }
         item {
             TextField(query, { query = it }, pad.fillMaxWidth(), singleLine = true,
                 placeholder = { Text("Search places or areas") },
@@ -174,13 +186,17 @@ fun PlacesList(city: String, savedOnly: Boolean, user: String, onCity: (String) 
                     focusedContainerColor = Color.White, unfocusedContainerColor = Color.White,
                     focusedIndicatorColor = Color.Transparent, unfocusedIndicatorColor = Color.Transparent))
         }
+        if (!savedOnly && guides.isNotEmpty()) {
+            item { Text("Guides", pad, style = MaterialTheme.typography.headlineSmall) }
+            item { GuideRow(guides, guideId) { guideId = it } }
+        }
         item { Text("Explore by category", pad, style = MaterialTheme.typography.headlineSmall) }
         item { CategoryGrid(category) { category = it } }
         if (category.isNotEmpty() && shown.isEmpty()) item { Text("No $category listed in $city yet.", pad) }
         if (all.isEmpty() && places != null) item {
             Text(modifier = pad, text = if (savedOnly) "Tap the heart on a place to save it here." else "No places in $city yet.")
         }
-        if (!savedOnly && query.isEmpty() && category.isEmpty() && all.isNotEmpty()) {
+        if (!savedOnly && query.isEmpty() && category.isEmpty() && guide == null && all.isNotEmpty()) {
             all.firstOrNull { it.id in saved }?.let { next ->
                 item {
                     Column(pad.clickable { open = next }) {
@@ -212,18 +228,26 @@ fun PlacesList(city: String, savedOnly: Boolean, user: String, onCity: (String) 
             }
             item { Text("All places", pad, style = MaterialTheme.typography.headlineSmall) }
         }
-        items(shown) { p ->
-            Surface({ open = p }, pad.animateItem(), shape = RoundedCornerShape(22.dp), color = Color.White) {
+        if (guide != null) item { Text(guide.title, pad, style = MaterialTheme.typography.headlineSmall) }
+        items(shown, key = { it.id }) { p ->
+            Surface({ open = p }, pad.animateItem(), shape = RoundedCornerShape(26.dp), color = Color.White, shadowElevation = 2.dp) {
                 Row(Modifier.fillMaxWidth().padding(10.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Photo(p, Modifier.size(76.dp).clip(RoundedCornerShape(16.dp)))
-                    Column(Modifier.weight(1f).padding(horizontal = 12.dp)) {
-                        Text(p.name, style = MaterialTheme.typography.titleMedium)
-                        Text(listOf(p.category, p.locality).filter { it.isNotEmpty() }.joinToString(", "), color = Muted)
+                    Photo(p, Modifier.size(100.dp).clip(RoundedCornerShape(20.dp)))
+                    Column(Modifier.weight(1f).padding(horizontal = 12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        Text(p.name, maxLines = 2, style = MaterialTheme.typography.titleMedium)
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Icon(Lucide.MapPin, null, Modifier.size(14.dp), tint = Muted)
+                            Text(" " + p.locality.ifEmpty { city }, maxLines = 1, color = Muted, style = MaterialTheme.typography.bodySmall)
+                        }
+                        if (p.category.isNotEmpty()) Surface(shape = CircleShape, color = Lavender) {
+                            Text(p.category, Modifier.padding(horizontal = 10.dp, vertical = 3.dp), style = MaterialTheme.typography.labelMedium)
+                        }
                     }
                     Heart(p.id in saved, Modifier) { toggle(p.id) }
                 }
             }
         }
+    }
     }
 
     open?.let { p ->
@@ -270,8 +294,48 @@ fun PlacesList(city: String, savedOnly: Boolean, user: String, onCity: (String) 
                     }
                     Reviews(p.id)
                     if (admin) OutlinedButton({ editing = p }, Modifier.fillMaxWidth().height(52.dp)) { Text("Edit listing") }
+                    if (admin) OutlinedButton({ pinning = p }, Modifier.fillMaxWidth().height(52.dp)) {
+                        Icon(Lucide.Bookmark, null, Modifier.size(18.dp))
+                        Text("  Add to guide")
+                    }
+                    if (admin) TextButton({ deleting = p }, Modifier.fillMaxWidth()) {
+                        Icon(Lucide.Trash2, null, Modifier.size(18.dp), tint = Color(0xFFC62828))
+                        Text("  Delete listing", color = Color(0xFFC62828))
+                    }
                 }
             }
+        }
+    }
+    deleting?.let { p ->
+        AlertDialog(
+            onDismissRequest = { deleting = null },
+            title = { Text("Delete ${p.name}?") },
+            text = { Text("This also removes its reviews and reports. It can't be undone.") },
+            confirmButton = {
+                TextButton({
+                    deleting = null
+                    scope.launch {
+                        val done = try {
+                            send(context, "/rest/v1/places?id=eq.${p.id}", method = "DELETE")
+                            send(context, "/rest/v1/places?select=id&id=eq.${p.id}") == "[]"
+                        } catch (_: IOException) {
+                            false
+                        }
+                        Toast.makeText(context, if (done) "Listing deleted" else "Couldn't delete", Toast.LENGTH_LONG).show()
+                        if (done) {
+                            open = null
+                            attempt++
+                        }
+                    }
+                }) { Text("Delete") }
+            },
+            dismissButton = { TextButton({ deleting = null }) { Text("Cancel") } },
+        )
+    }
+    pinning?.let { p ->
+        AddToGuide(p.id, city) {
+            pinning = null
+            attempt++
         }
     }
     editing?.let { p ->
