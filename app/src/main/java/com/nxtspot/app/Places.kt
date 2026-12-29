@@ -3,6 +3,7 @@ package com.nxtspot.app
 import com.composables.icons.lucide.*
 import androidx.compose.foundation.lazy.rememberLazyListState
 import org.json.JSONObject
+import androidx.compose.foundation.border
 import android.content.Context
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -46,7 +47,7 @@ import kotlinx.coroutines.withContext
 import org.json.JSONArray
 import org.json.JSONException
 
-private data class Place(
+data class Place(
     val id: String, val name: String, val category: String,
     val locality: String, val about: String, val image: String,
 )
@@ -104,6 +105,9 @@ fun PlacesList(city: String, savedOnly: Boolean, onCity: (String) -> Unit, onPro
     var open by remember(city) { mutableStateOf<Place?>(null) }
     var attempt by remember { mutableIntStateOf(0) }
     val context = LocalContext.current
+    var admin by remember { mutableStateOf(false) }
+    var editing by remember { mutableStateOf<Place?>(null) }
+    LaunchedEffect(Unit) { admin = isAdmin(context) }
     val scope = rememberCoroutineScope()
     val saved by remember { context.savedStore.data.map { it[SAVED] ?: emptySet() } }.collectAsState(emptySet())
     fun toggle(id: String) {
@@ -137,7 +141,7 @@ fun PlacesList(city: String, savedOnly: Boolean, onCity: (String) -> Unit, onPro
         item {
             if (savedOnly) Text("Your favs in $city", pad.statusBarsPadding().padding(top = 16.dp),
                 style = MaterialTheme.typography.displaySmall)
-            else Hero(city, places?.size, onCity, onProfile) { scope.launch { listState.animateScrollToItem(1) } }
+            else Hero(city, places?.size, onProfile)
         }
         if (error.isNotEmpty()) item {
             Column(pad) {
@@ -150,14 +154,22 @@ fun PlacesList(city: String, savedOnly: Boolean, onCity: (String) -> Unit, onPro
             TextField(query, { query = it }, pad.fillMaxWidth(), singleLine = true,
                 placeholder = { Text("Search places or areas") },
                 leadingIcon = { Icon(Lucide.Search, null) }, shape = CircleShape,
+                trailingIcon = { CityButton(city, onCity) },
                 colors = TextFieldDefaults.colors(
                     focusedContainerColor = Color.White, unfocusedContainerColor = Color.White,
                     focusedIndicatorColor = Color.Transparent, unfocusedIndicatorColor = Color.Transparent))
         }
         item {
-            Row(Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 20.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                all.map { it.category }.filter { it.isNotEmpty() }.distinct().forEach {
-                    FilterChip(category == it, { category = if (category == it) "" else it }, { Text(it) }, shape = CircleShape)
+            LazyRow(horizontalArrangement = Arrangement.spacedBy(14.dp), contentPadding = PaddingValues(horizontal = 20.dp)) {
+                items(all.filter { it.category.isNotEmpty() }.distinctBy { it.category }) { c ->
+                    val on = category == c.category
+                    Column(Modifier.width(68.dp).clickable { category = if (on) "" else c.category },
+                        horizontalAlignment = Alignment.CenterHorizontally) {
+                        Photo(c.copy(name = c.category), Modifier.size(64.dp)
+                            .border(2.dp, if (on) Accent else Color.Transparent, CircleShape).padding(4.dp).clip(CircleShape))
+                        Text(c.category, maxLines = 1, style = MaterialTheme.typography.labelMedium,
+                            color = if (on) Accent else Ink)
+                    }
                 }
             }
         }
@@ -213,35 +225,60 @@ fun PlacesList(city: String, savedOnly: Boolean, onCity: (String) -> Unit, onPro
     open?.let { p ->
         Dialog({ open = null }, DialogProperties(usePlatformDefaultWidth = false)) {
             Surface(Modifier.fillMaxSize()) {
-                Column(Modifier.verticalScroll(rememberScrollState()).navigationBarsPadding()) {
-                    Box(Modifier.fillMaxWidth().height(400.dp)) {
+                Column(Modifier.safeDrawingPadding().verticalScroll(rememberScrollState()).padding(16.dp),
+                    verticalArrangement = Arrangement.spacedBy(14.dp)) {
+                    Box(Modifier.fillMaxWidth().height(360.dp).clip(RoundedCornerShape(32.dp))) {
                         Photo(p, Modifier.fillMaxSize())
-                        Surface({ open = null }, Modifier.padding(16.dp).size(44.dp), shape = CircleShape, color = Color.White) {
+                        Surface({ open = null }, Modifier.padding(14.dp).size(44.dp), shape = CircleShape, color = Color.White) {
                             Box(contentAlignment = Alignment.Center) { Icon(Lucide.ArrowLeft, "Back") }
                         }
-                        Heart(p.id in saved, Modifier.align(Alignment.TopEnd).padding(16.dp)) { toggle(p.id) }
-                        Column(Modifier.align(Alignment.BottomStart).fillMaxWidth().background(fade).padding(24.dp)) {
-                            Text(p.locality, color = Color.White)
-                            Text(p.name, color = Color.White, style = MaterialTheme.typography.displaySmall)
-                        }
+                        Heart(p.id in saved, Modifier.align(Alignment.TopEnd).padding(14.dp)) { toggle(p.id) }
                     }
-                    Column(Modifier.padding(24.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
-                        if (p.category.isNotEmpty()) SuggestionChip({}, { Text(p.category) }, shape = CircleShape)
-                        if (p.about.isNotEmpty()) {
-                            Text("About", style = MaterialTheme.typography.headlineSmall)
-                            Text(p.about)
-                        }
-                        Button({
-                            val where = Uri.encode("${p.name}, ${p.locality}, $city")
-                            try {
-                                context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("geo:0,0?q=$where")))
-                            } catch (_: ActivityNotFoundException) {
-                                Toast.makeText(context, "No maps app installed", Toast.LENGTH_SHORT).show()
-                            }
-                        }, Modifier.fillMaxWidth().height(56.dp)) { Text("Get directions") }
+                    Text(p.name, style = MaterialTheme.typography.displaySmall)
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Icon(Lucide.MapPin, null, Modifier.size(20.dp), tint = Accent)
+                        Text(listOf(p.locality, city).filter { it.isNotEmpty() }.joinToString(", "), color = Muted)
                     }
+                    if (p.category.isNotEmpty()) SuggestionChip({}, { Text(p.category) }, shape = CircleShape)
+                    if (p.about.isNotEmpty()) {
+                        Text("About", style = MaterialTheme.typography.headlineSmall)
+                        Text(p.about, color = Muted)
+                    }
+                    Button({
+                        val where = Uri.encode("${p.name}, ${p.locality}, $city")
+                        try {
+                            context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("geo:0,0?q=$where")))
+                        } catch (_: ActivityNotFoundException) {
+                            Toast.makeText(context, "No maps app installed", Toast.LENGTH_SHORT).show()
+                        }
+                    }, Modifier.fillMaxWidth().height(56.dp),
+                        colors = ButtonDefaults.buttonColors(containerColor = Accent)) { Text("Get directions") }
+                    if (admin) OutlinedButton({ editing = p }, Modifier.fillMaxWidth().height(52.dp)) { Text("Edit listing") }
                 }
             }
+        }
+    }
+    editing?.let { p ->
+        EditPlace(p, city, { editing = null }) {
+            editing = null
+            open = null
+            attempt++
+        }
+    }
+}
+
+@Composable
+private fun CityButton(city: String, onCity: (String) -> Unit) {
+    var menu by remember { mutableStateOf(false) }
+    Box(Modifier.padding(end = 6.dp)) {
+        Surface({ menu = true }, shape = CircleShape, color = Accent, contentColor = Color.White) {
+            Row(Modifier.padding(horizontal = 10.dp, vertical = 8.dp)) {
+                Text(city, style = MaterialTheme.typography.labelMedium)
+                Icon(Lucide.ChevronDown, "Change city", Modifier.size(14.dp))
+            }
+        }
+        DropdownMenu(menu, { menu = false }) {
+            cities.forEach { DropdownMenuItem(text = { Text(it) }, onClick = { onCity(it); menu = false }) }
         }
     }
 }
@@ -272,52 +309,35 @@ private suspend fun temperature(city: String): String = withContext(Dispatchers.
 }
 
 @Composable
-private fun Hero(city: String, count: Int?, onCity: (String) -> Unit, onProfile: () -> Unit, onSee: () -> Unit) {
-    var menu by remember { mutableStateOf(false) }
+private fun Hero(city: String, count: Int?, onProfile: () -> Unit) {
     var temp by remember(city) { mutableStateOf("") }
     LaunchedEffect(city) { temp = temperature(city) }
-    Box(Modifier.fillMaxWidth().height(620.dp).clip(RoundedCornerShape(bottomStart = 32.dp, bottomEnd = 32.dp))
-        .background(Color(0xFF0D1522))) {
-        AsyncImage("${BuildConfig.SUPABASE_URL.trimEnd('/')}/storage/v1/object/public/photos/city-$city.jpg?v=$heroVersion",
-            null, Modifier.matchParentSize(), contentScale = ContentScale.Crop)
-        Box(Modifier.matchParentSize().background(Brush.verticalGradient(listOf(Color(0x660D1522), Color(0x330D1522), Color(0xF20D1522)))))
-        Row(Modifier.fillMaxWidth().statusBarsPadding().padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
-            Text("NxtSpot", color = Color.White, style = MaterialTheme.typography.headlineSmall)
-            Spacer(Modifier.weight(1f))
-            Box {
-                Surface({ menu = true }, shape = CircleShape, color = Color(0x55000000), contentColor = Color.White) {
-                    Row(Modifier.padding(horizontal = 14.dp, vertical = 8.dp)) {
-                        Text(city)
-                        Icon(Lucide.ChevronDown, "Change city", Modifier.padding(start = 6.dp).size(18.dp))
-                    }
-                }
-                DropdownMenu(menu, { menu = false }) {
-                    cities.forEach { DropdownMenuItem(text = { Text(it) }, onClick = { onCity(it); menu = false }) }
-                }
-            }
-            Spacer(Modifier.weight(1f))
-            Surface(onProfile, Modifier.size(44.dp), shape = CircleShape, color = Color.White) {
+    Column(Modifier.statusBarsPadding().padding(start = 20.dp, end = 20.dp, top = 12.dp),
+        verticalArrangement = Arrangement.spacedBy(14.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Surface(onProfile, Modifier.size(48.dp), shape = CircleShape, color = Color.White, shadowElevation = 2.dp) {
                 Box(contentAlignment = Alignment.Center) { Icon(Lucide.User, "Profile") }
             }
+            Column(Modifier.padding(start = 12.dp)) {
+                Text("Hello, explorer", style = MaterialTheme.typography.titleMedium)
+                Text("NxtSpot", color = Muted, style = MaterialTheme.typography.bodySmall)
+            }
         }
-        Column(Modifier.align(Alignment.BottomStart).padding(20.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            Text("You're here. Now what?", color = Color(0xCCFFFFFF))
-            Text(city, color = Mint, style = MaterialTheme.typography.displaySmall.copy(fontSize = 48.sp, lineHeight = 54.sp))
-            Text(blurbs[city].orEmpty(), color = Color(0xCCFFFFFF))
-            Surface(Modifier.fillMaxWidth(), shape = RoundedCornerShape(20.dp), color = Color(0x22FFFFFF), contentColor = Color.White) {
-                Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                        Icon(Lucide.Cloud, null)
-                        Text(if (temp.isEmpty()) "Weather unavailable" else "$temp right now")
-                    }
-                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                        Icon(Lucide.MapPin, null, tint = Mint)
-                        Text(if (count == null) "Loading places" else "$count places listed")
-                    }
-                    Button(onSee, Modifier.fillMaxWidth().height(50.dp), shape = RoundedCornerShape(14.dp),
-                        colors = ButtonDefaults.buttonColors(containerColor = Mint, contentColor = Ink)) { Text("What's on") }
-                    Text("Weather by Open-Meteo.com", color = Color(0x99FFFFFF), style = MaterialTheme.typography.bodySmall)
+        Text("Let's plan your day", style = MaterialTheme.typography.displaySmall)
+        Box(Modifier.fillMaxWidth().height(220.dp).clip(RoundedCornerShape(28.dp)).background(Color(0xFF3A3432))) {
+            AsyncImage("${BuildConfig.SUPABASE_URL.trimEnd('/')}/storage/v1/object/public/photos/city-$city.jpg?v=$heroVersion",
+                null, Modifier.matchParentSize(), contentScale = ContentScale.Crop)
+            Box(Modifier.matchParentSize().background(fade))
+            Surface(Modifier.align(Alignment.TopEnd).padding(12.dp), shape = RoundedCornerShape(16.dp),
+                color = Accent, contentColor = Color.White) {
+                Column(Modifier.padding(12.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                    Text(temp.ifEmpty { "--" }, style = MaterialTheme.typography.headlineSmall)
+                    Text("Weather by Open-Meteo.com", style = MaterialTheme.typography.bodySmall)
                 }
+            }
+            Column(Modifier.align(Alignment.BottomStart).padding(18.dp)) {
+                Text(city, color = Color.White, style = MaterialTheme.typography.displaySmall)
+                Text(if (count == null) "Loading places" else "$count places listed", color = Color.White)
             }
         }
     }

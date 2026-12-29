@@ -25,7 +25,7 @@ import org.json.JSONArray
 import org.json.JSONObject
 
 // Sends a signed-in request. The database, not the app, decides who may write.
-private suspend fun send(context: Context, path: String, body: String? = null): String {
+suspend fun send(context: Context, path: String, body: String? = null, method: String = "POST", prefer: String = "return=minimal"): String {
     refreshSession(context)
     val token = context.authStore.data.first()[ACCESS] ?: throw IOException("Sign in again.")
     return withContext(Dispatchers.IO) {
@@ -36,10 +36,10 @@ private suspend fun send(context: Context, path: String, body: String? = null): 
             c.setRequestProperty("apikey", BuildConfig.SUPABASE_KEY)
             c.setRequestProperty("Authorization", "Bearer $token")
             if (body != null) {
-                c.requestMethod = "POST"
+                c.requestMethod = method
                 c.doOutput = true
                 c.setRequestProperty("Content-Type", "application/json")
-                c.setRequestProperty("Prefer", "return=minimal")
+                c.setRequestProperty("Prefer", prefer)
                 c.outputStream.use { it.write(body.toByteArray()) }
             }
             val ok = c.responseCode < 300
@@ -53,7 +53,7 @@ private suspend fun send(context: Context, path: String, body: String? = null): 
 }
 
 // Shrinks the picked photo and stores it in the public "photos" bucket
-private suspend fun upload(context: Context, uri: Uri, name: String): String {
+suspend fun upload(context: Context, uri: Uri, name: String): String {
     refreshSession(context)
     val token = context.authStore.data.first()[ACCESS] ?: throw IOException("Sign in again.")
     return withContext(Dispatchers.IO) {

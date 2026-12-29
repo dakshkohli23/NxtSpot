@@ -154,16 +154,16 @@ fun Home(city: String, email: String, onCity: (String) -> Unit) {
             Tab.Places -> Text("The map is coming next.", Modifier.align(Alignment.Center))
         }
         Surface(Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(12.dp),
-            shape = CircleShape, color = Color.White, shadowElevation = 10.dp) {
-            Row(Modifier.padding(5.dp)) {
+            shape = CircleShape, color = Color(0xFF3A3432), shadowElevation = 10.dp) {
+            Row(Modifier.padding(6.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 Tab.entries.forEach {
                     val on = tab == it
-                    Surface({ tab = it }, shape = CircleShape, color = if (on) Ink else Color.White,
-                        contentColor = if (on) Color.White else Ink) {
-                        Column(Modifier.width(88.dp).padding(vertical = 8.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                            Icon(when (it) { Tab.Explore -> Lucide.Globe; Tab.Places -> Lucide.Map; Tab.Favs -> Lucide.Heart },
-                                null, Modifier.size(20.dp))
-                            Text(it.label, style = MaterialTheme.typography.labelMedium)
+                    Surface({ tab = it }, shape = CircleShape, color = if (on) Accent else Color.Transparent,
+                        contentColor = Color.White) {
+                        Row(Modifier.height(48.dp).padding(horizontal = 18.dp), verticalAlignment = Alignment.CenterVertically) {
+                            Icon(when (it) { Tab.Explore -> Lucide.House; Tab.Places -> Lucide.Map; Tab.Favs -> Lucide.Heart },
+                                it.label, Modifier.size(22.dp))
+                            if (on) Text(it.label, Modifier.padding(start = 8.dp))
                         }
                     }
                 }
