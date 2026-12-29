@@ -146,7 +146,7 @@ fun Home(city: String, email: String, onCity: (String) -> Unit) {
                 when (current) {
                     Tab.Explore -> PlacesList(city, false, name, onCity) { profile = true }
                     Tab.Favs -> PlacesList(city, true, name, onCity) { profile = true }
-                    Tab.Places -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { Text("The map is coming next.") }
+                    Tab.Places -> MapScreen(city)
                 }
             }
             Surface(Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(12.dp),

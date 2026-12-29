@@ -109,6 +109,8 @@ fun AddListing(currentCity: String, onClose: () -> Unit) {
     var about by remember { mutableStateOf("") }
     var bulk by remember { mutableStateOf("") }
     var photo by remember { mutableStateOf<Uri?>(null) }
+    var spot by remember { mutableStateOf<Pair<Double, Double>?>(null) }
+    var picking by remember { mutableStateOf(false) }
     var stage by remember { mutableStateOf("") }
     var busy by remember { mutableStateOf(false) }
     fun toast(text: String) = Toast.makeText(context, text, Toast.LENGTH_LONG).show()
@@ -141,6 +143,8 @@ fun AddListing(currentCity: String, onClose: () -> Unit) {
             try {
                 val list = JSONArray()
                 rows.forEach { list.put(place(city, it)) }
+                val point = spot
+                if (!many && point != null) list.getJSONObject(0).put("lat", point.first).put("lng", point.second)
                 val picked = photo
                 if (!many && picked != null) {
                     stage = "Uploading photo..."
@@ -149,7 +153,7 @@ fun AddListing(currentCity: String, onClose: () -> Unit) {
                 stage = "Saving listing..."
                 send(context, "/rest/v1/places", list.toString())
                 toast("Added ${rows.size} to $city")
-                name = ""; locality = ""; about = ""; bulk = ""; category = ""; photo = null
+                name = ""; locality = ""; about = ""; bulk = ""; category = ""; photo = null; spot = null
             } catch (e: IOException) {
                 toast(e.message.orEmpty())
             }
@@ -194,6 +198,11 @@ fun AddListing(currentCity: String, onClose: () -> Unit) {
                         leadingIcon = { Icon(Lucide.MapPin, null) })
                     OutlinedTextField(about, { about = it }, pad, label = { Text("Description") }, minLines = 3)
                 }
+                if (!many) OutlinedButton({ picking = true }, pad.height(52.dp)) {
+                    Icon(Lucide.MapPin, null)
+                    Text(if (spot == null) " Set map location" else " Location set. Change")
+                }
+                if (picking) LocationPicker(cityCenter(city), { picking = false }) { a, b -> spot = a to b; picking = false }
                 if (busy) {
                     LinearProgressIndicator(pad)
                     Text(stage, pad)

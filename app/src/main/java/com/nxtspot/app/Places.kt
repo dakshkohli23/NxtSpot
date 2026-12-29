@@ -54,18 +54,20 @@ import org.json.JSONException
 data class Place(
     val id: String, val name: String, val category: String,
     val locality: String, val about: String, val image: String,
+    val lat: Double? = null, val lng: Double? = null,
 )
 
 private fun JSONArray.places() = List(length()) {
     val o = getJSONObject(it)
     fun text(key: String) = if (o.isNull(key)) "" else o.optString(key)
-    Place(text("id"), text("name"), text("category"), text("locality"), text("description"), text("image_url"))
+    Place(text("id"), text("name"), text("category"), text("locality"), text("description"), text("image_url"),
+        if (o.isNull("lat")) null else o.getDouble("lat"), if (o.isNull("lng")) null else o.getDouble("lng"))
 }
 
 // Public read: row level security only returns approved places
-private suspend fun fetch(city: String): List<Place> = withContext(Dispatchers.IO) {
+suspend fun fetch(city: String): List<Place> = withContext(Dispatchers.IO) {
     val url = BuildConfig.SUPABASE_URL.trimEnd('/') +
-        "/rest/v1/places?select=id,name,category,locality,description,image_url" +
+        "/rest/v1/places?select=id,name,category,locality,description,image_url,lat,lng" +
         "&city=eq.$city&status=eq.approved&order=name&limit=100"
     val c = URL(url).openConnection() as HttpURLConnection
     try {
@@ -246,14 +248,7 @@ fun PlacesList(city: String, savedOnly: Boolean, user: String, onCity: (String) 
                         Text("About", style = MaterialTheme.typography.headlineSmall)
                         Text(p.about, color = Muted)
                     }
-                    Button({
-                        val where = Uri.encode("${p.name}, ${p.locality}, $city")
-                        try {
-                            context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("geo:0,0?q=$where")))
-                        } catch (_: ActivityNotFoundException) {
-                            Toast.makeText(context, "No maps app installed", Toast.LENGTH_SHORT).show()
-                        }
-                    }, Modifier.fillMaxWidth().height(56.dp),
+                    Button({ directions(context, p, city) }, Modifier.fillMaxWidth().height(56.dp),
                         colors = ButtonDefaults.buttonColors(containerColor = Accent)) { Text("Get directions") }
                     Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                         val been = p.id in visited
@@ -391,5 +386,15 @@ private fun Hero(city: String, count: Int?, user: String, onCity: (String) -> Un
                 }
             }
         }
+    }
+}
+
+fun directions(context: Context, p: Place, city: String) {
+    val target = if (p.lat != null && p.lng != null) "${p.lat},${p.lng}?q=${p.lat},${p.lng}(${Uri.encode(p.name)})"
+        else "0,0?q=${Uri.encode("${p.name}, ${p.locality}, $city")}"
+    try {
+        context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("geo:$target")))
+    } catch (_: ActivityNotFoundException) {
+        Toast.makeText(context, "No maps app installed", Toast.LENGTH_SHORT).show()
     }
 }
