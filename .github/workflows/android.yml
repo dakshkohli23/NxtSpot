@@ -10,7 +10,9 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Unpack project
-        run: if [ -f NxtSpot.zip ]; then unzip -o NxtSpot.zip; fi
+        run: |
+          if [ -f NxtSpot.zip ]; then unzip -o NxtSpot.zip; fi
+          for z in update*.zip; do if [ -f "$z" ]; then unzip -o "$z"; fi; done
       - uses: actions/setup-java@v4
         with: { distribution: temurin, java-version: 17 }
       - uses: gradle/actions/setup-gradle@v4
