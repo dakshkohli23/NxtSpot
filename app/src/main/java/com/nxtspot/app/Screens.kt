@@ -75,7 +75,8 @@ fun Home(city: String, onCity: (String) -> Unit) {
             } else {
                 Text(tab.label, style = MaterialTheme.typography.displaySmall)
             }
-            Text(tab.empty, Modifier.padding(top = 16.dp), color = Muted)
+            if (tab == Tab.Profile) ProfileScreen(city)
+            else Text(tab.empty, Modifier.padding(top = 16.dp), color = Muted)
         }
     }
 }
