@@ -1,0 +1,10 @@
+<resources>
+    <color name="ivory">#F8F7F3</color>
+    <color name="ink">#242323</color>
+    <style name="Theme.NxtSpot" parent="android:Theme.Material.Light.NoActionBar" />
+    <style name="Theme.NxtSpot.Splash" parent="Theme.SplashScreen">
+        <item name="windowSplashScreenBackground">@color/ivory</item>
+        <item name="windowSplashScreenAnimatedIcon">@drawable/ic_mark</item>
+        <item name="postSplashScreenTheme">@style/Theme.NxtSpot</item>
+    </style>
+</resources>
