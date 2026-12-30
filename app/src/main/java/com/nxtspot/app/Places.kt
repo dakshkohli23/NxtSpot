@@ -56,19 +56,21 @@ data class Place(
     val id: String, val name: String, val category: String,
     val locality: String, val about: String, val image: String,
     val lat: Double? = null, val lng: Double? = null,
+    val budget: Int? = null, val opens: String = "", val closes: String = "",
 )
 
 private fun JSONArray.places() = List(length()) {
     val o = getJSONObject(it)
     fun text(key: String) = if (o.isNull(key)) "" else o.optString(key)
     Place(text("id"), text("name"), text("category"), text("locality"), text("description"), text("image_url"),
-        if (o.isNull("lat")) null else o.getDouble("lat"), if (o.isNull("lng")) null else o.getDouble("lng"))
+        if (o.isNull("lat")) null else o.getDouble("lat"), if (o.isNull("lng")) null else o.getDouble("lng"),
+        if (o.isNull("budget")) null else o.getInt("budget"), text("opens"), text("closes"))
 }
 
 // Public read: row level security only returns approved places
 suspend fun fetch(city: String): List<Place> = withContext(Dispatchers.IO) {
     val url = BuildConfig.SUPABASE_URL.trimEnd('/') +
-        "/rest/v1/places?select=id,name,category,locality,description,image_url,lat,lng" +
+        "/rest/v1/places?select=id,name,category,locality,description,image_url,lat,lng,budget,opens,closes" +
         "&city=eq.$city&status=eq.approved&order=name&limit=100"
     val c = URL(url).openConnection() as HttpURLConnection
     try {
@@ -117,6 +119,8 @@ fun PlacesList(city: String, savedOnly: Boolean, user: String, onCity: (String) 
     var guideId by remember(city) { mutableStateOf("") }
     var pinning by remember(city) { mutableStateOf<Place?>(null) }
     var refreshing by remember { mutableStateOf(false) }
+    var openNow by remember(city) { mutableStateOf(false) }
+    var maxCost by remember(city) { mutableIntStateOf(0) }
     var events by remember(city) { mutableStateOf<List<Event>>(emptyList()) }
     val context = LocalContext.current
     var admin by remember { mutableStateOf(false) }
@@ -161,6 +165,8 @@ fun PlacesList(city: String, savedOnly: Boolean, user: String, onCity: (String) 
     val guide = guides.firstOrNull { it.id == guideId }
     val shown = all.filter { p ->
         (guide == null || p.id in guide.places) &&
+            (!openNow || isOpen(p.opens, p.closes) == true) &&
+            (maxCost == 0 || (p.budget != null && p.budget <= maxCost)) &&
         (category.isEmpty() || sameCategory(p.category, category)) &&
             listOf(p.name, p.locality, p.category).any { it.contains(query.trim(), ignoreCase = true) }
     }
@@ -199,10 +205,21 @@ fun PlacesList(city: String, savedOnly: Boolean, user: String, onCity: (String) 
         item { Text("Explore by category", pad, style = MaterialTheme.typography.headlineSmall) }
         item { CategoryGrid(category) { category = it } }
         if (category.isNotEmpty() && shown.isEmpty()) item { Text("No $category listed in $city yet.", pad) }
+        item {
+            Row(Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 20.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                FilterChip(openNow, { openNow = !openNow }, { Text("Open now") }, shape = CircleShape)
+                listOf(200, 500, 1000).forEach { cost ->
+                    FilterChip(maxCost == cost, { maxCost = if (maxCost == cost) 0 else cost }, { Text("Up to ₹$cost") }, shape = CircleShape)
+                }
+            }
+        }
+        if ((openNow || maxCost > 0) && all.isNotEmpty() && shown.isEmpty()) item {
+            Text("Nothing matches. Places without hours or cost details are hidden by these filters.", pad)
+        }
         if (all.isEmpty() && places != null) item {
             Text(modifier = pad, text = if (savedOnly) "Tap the heart on a place to save it here." else "No places in $city yet.")
         }
-        if (!savedOnly && query.isEmpty() && category.isEmpty() && guide == null && all.isNotEmpty()) {
+        if (!savedOnly && query.isEmpty() && category.isEmpty() && guide == null && !openNow && maxCost == 0 && all.isNotEmpty()) {
             all.firstOrNull { it.id in saved }?.let { next ->
                 item {
                     Column(pad.clickable { open = next }) {
@@ -274,6 +291,11 @@ fun PlacesList(city: String, savedOnly: Boolean, user: String, onCity: (String) 
                         Text(listOf(p.locality, city).filter { it.isNotEmpty() }.joinToString(", "), color = Muted)
                     }
                     if (p.category.isNotEmpty()) SuggestionChip({}, { Text(p.category) }, shape = CircleShape)
+                    isOpen(p.opens, p.closes)?.let { now ->
+                        Text("${if (now) "Open now" else "Closed now"}  (${p.opens} to ${p.closes})",
+                            color = if (now) Color(0xFF1B7F4B) else Color(0xFFC62828))
+                    }
+                    p.budget?.let { Text("About ₹$it per person", color = Muted) }
                     if (p.about.isNotEmpty()) {
                         Text("About", style = MaterialTheme.typography.headlineSmall)
                         Text(p.about, color = Muted)

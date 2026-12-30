@@ -110,6 +110,9 @@ fun AddListing(currentCity: String, onClose: () -> Unit) {
     var about by remember { mutableStateOf("") }
     var bulk by remember { mutableStateOf("") }
     var photo by remember { mutableStateOf<Uri?>(null) }
+    var budget by remember { mutableStateOf("") }
+    var opens by remember { mutableStateOf("") }
+    var closes by remember { mutableStateOf("") }
     var spot by remember { mutableStateOf<Pair<Double, Double>?>(null) }
     var picking by remember { mutableStateOf(false) }
     var stage by remember { mutableStateOf("") }
@@ -146,6 +149,8 @@ fun AddListing(currentCity: String, onClose: () -> Unit) {
                 rows.forEach { list.put(place(city, it)) }
                 val point = spot
                 if (!many && point != null) list.getJSONObject(0).put("lat", point.first).put("lng", point.second)
+                if (!many) list.getJSONObject(0).put("budget", budget.toIntOrNull() ?: JSONObject.NULL)
+                    .put("opens", opens).put("closes", closes)
                 val picked = photo
                 if (!many && picked != null) {
                     stage = "Uploading photo..."
@@ -154,7 +159,7 @@ fun AddListing(currentCity: String, onClose: () -> Unit) {
                 stage = "Saving listing..."
                 send(context, "/rest/v1/places", list.toString())
                 toast("Added ${rows.size} to $city")
-                name = ""; locality = ""; about = ""; bulk = ""; category = ""; photo = null; spot = null
+                name = ""; locality = ""; about = ""; bulk = ""; category = ""; photo = null; budget = ""; opens = ""; closes = ""; spot = null
             } catch (e: IOException) {
                 toast(e.message.orEmpty())
             }
@@ -199,6 +204,7 @@ fun AddListing(currentCity: String, onClose: () -> Unit) {
                         leadingIcon = { Icon(Lucide.MapPin, null) })
                     OutlinedTextField(about, { about = it }, pad, label = { Text("Description") }, minLines = 3)
                 }
+                if (!many) TimingFields(budget, { budget = it }, opens, { opens = it }, closes, { closes = it }, pad)
                 if (!many) OutlinedButton({ picking = true }, pad.height(52.dp)) {
                     Icon(Lucide.MapPin, null)
                     Text(if (spot == null) " Set map location" else " Location set. Change")

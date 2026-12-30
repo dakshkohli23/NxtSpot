@@ -36,6 +36,9 @@ fun EditPlace(p: Place, currentCity: String, onClose: () -> Unit, onSaved: () ->
     var city by remember { mutableStateOf(currentCity) }
     var photo by remember { mutableStateOf<Uri?>(null) }
     var lat by remember { mutableStateOf(p.lat) }
+    var budget by remember { mutableStateOf(p.budget?.toString().orEmpty()) }
+    var opens by remember { mutableStateOf(p.opens) }
+    var closes by remember { mutableStateOf(p.closes) }
     var lng by remember { mutableStateOf(p.lng) }
     var picking by remember { mutableStateOf(false) }
     var message by remember { mutableStateOf("") }
@@ -53,6 +56,7 @@ fun EditPlace(p: Place, currentCity: String, onClose: () -> Unit, onSaved: () ->
             try {
                 val body = JSONObject().put("name", name.trim()).put("category", category.trim())
                     .put("locality", locality.trim()).put("description", about.trim()).put("city", city)
+                body.put("budget", budget.toIntOrNull() ?: JSONObject.NULL).put("opens", opens).put("closes", closes)
                 if (lat != null && lng != null) body.put("lat", lat).put("lng", lng)
                 photo?.let { body.put("image_url", upload(context, it, "${UUID.randomUUID()}.jpg")) }
                 val result = send(context, "/rest/v1/places?id=eq.${p.id}", body.toString(),
@@ -83,6 +87,7 @@ fun EditPlace(p: Place, currentCity: String, onClose: () -> Unit, onSaved: () ->
                 OutlinedButton({ picker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) }) {
                     Text(if (photo == null) "Change photo" else "New photo selected")
                 }
+                TimingFields(budget, { budget = it }, opens, { opens = it }, closes, { closes = it })
                 OutlinedButton({ picking = true }) { Text(if (lat == null) "Set map location" else "Location set. Change") }
                 if (message.isNotEmpty()) Text(message)
             }
