@@ -56,6 +56,7 @@ fun Profile(city: String, name: String, email: String, onBack: () -> Unit, onFav
     var addingEvent by remember { mutableStateOf(false) }
     var addingOffer by remember { mutableStateOf(false) }
     var renaming by remember { mutableStateOf(false) }
+    var choosing by remember { mutableStateOf(false) }
     var erasing by remember { mutableStateOf(false) }
     var draft by remember { mutableStateOf(name) }
     val favs by remember { context.savedStore.data.map { it[SAVED]?.size ?: 0 } }.collectAsState(0)
@@ -110,6 +111,10 @@ fun Profile(city: String, name: String, email: String, onBack: () -> Unit, onFav
                 Tile(Lucide.Tag, "Add offer", 0xFFFFF0DB, Modifier.weight(1f)) { addingOffer = true }
             }
             if (admin) Reports()
+            OutlinedButton({ choosing = true }, Modifier.fillMaxWidth().height(52.dp)) {
+                Icon(Lucide.Heart, null, Modifier.size(18.dp))
+                Text("  My interests")
+            }
             NotificationSwitch()
             Updates(showButton = true)
             OutlinedButton({ scope.launch { signOut(context) } }, Modifier.fillMaxWidth().height(52.dp)) {
@@ -141,6 +146,7 @@ fun Profile(city: String, name: String, email: String, onBack: () -> Unit, onFav
         },
         dismissButton = { TextButton({ erasing = false }) { Text("Cancel") } },
     )
+    if (choosing) InterestsDialog { choosing = false }
     if (adding) AddListing(city) { adding = false }
     if (addingEvent) AddEvent(city) { addingEvent = false }
     if (addingOffer) AddOffer(city) { addingOffer = false }

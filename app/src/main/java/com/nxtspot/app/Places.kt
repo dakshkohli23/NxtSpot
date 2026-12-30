@@ -123,6 +123,8 @@ fun PlacesList(city: String, savedOnly: Boolean, user: String, onCity: (String) 
     var refreshing by remember { mutableStateOf(false) }
     var openNow by remember(city) { mutableStateOf(false) }
     val lists = rememberLists()
+    val interests = rememberInterests()
+    var choosing by remember { mutableStateOf(false) }
     var planning by remember(city) { mutableStateOf(false) }
     var listName by remember { mutableStateOf("") }
     var listing by remember(city) { mutableStateOf<Place?>(null) }
@@ -253,6 +255,13 @@ fun PlacesList(city: String, savedOnly: Boolean, user: String, onCity: (String) 
         if (!savedOnly && guides.isNotEmpty()) {
             item { Text("Guides", pad, style = MaterialTheme.typography.headlineSmall) }
             item { GuideRow(guides, guideId) { guideId = it } }
+        }
+        if (!savedOnly && places.orEmpty().isNotEmpty()) {
+            if (interests.isEmpty()) item { InterestsPrompt(pad) { choosing = true } }
+            else {
+                val picks = forYou(all, interests, visited)
+                if (picks.isNotEmpty()) item { RecentRow(picks, "For you") { open = it } }
+            }
         }
         item { Text("Explore by category", pad, style = MaterialTheme.typography.headlineSmall) }
         item { CategoryGrid(category) { category = it } }
@@ -414,6 +423,7 @@ fun PlacesList(city: String, savedOnly: Boolean, user: String, onCity: (String) 
         }
     }
     listing?.let { p -> AddToList(p.id) { listing = null } }
+    if (choosing) InterestsDialog { choosing = false }
     if (planning) OutingPlanner(city, places.orEmpty()) { planning = false }
     deleting?.let { p ->
         AlertDialog(
