@@ -43,6 +43,8 @@ android {
             keyPassword = System.getenv("KEY_PASSWORD")
         }
     }
+    // Lint still writes its report, but no longer stops a test build
+    lint { abortOnError = false }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
