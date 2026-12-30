@@ -123,6 +123,7 @@ fun PlacesList(city: String, savedOnly: Boolean, user: String, onCity: (String) 
     var refreshing by remember { mutableStateOf(false) }
     var openNow by remember(city) { mutableStateOf(false) }
     val lists = rememberLists()
+    var planning by remember(city) { mutableStateOf(false) }
     var listName by remember { mutableStateOf("") }
     var listing by remember(city) { mutableStateOf<Place?>(null) }
     var nearMe by remember(city) { mutableStateOf(false) }
@@ -206,6 +207,18 @@ fun PlacesList(city: String, savedOnly: Boolean, user: String, onCity: (String) 
         if (savedOnly) item {
             val name = if (chosen == null) "" else listName
             ListBar(lists, name, "$name in $city:\n" + all.joinToString("\n") { "- ${it.name}, ${it.locality}" }) { listName = it }
+        }
+        if (!savedOnly && places.orEmpty().size > 1) item {
+            Surface({ planning = true }, pad.fillMaxWidth(), shape = RoundedCornerShape(24.dp), color = Ink, contentColor = Color.White) {
+                Row(Modifier.padding(18.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Icon(Lucide.Route, null, Modifier.size(30.dp), tint = Glow)
+                    Column(Modifier.weight(1f).padding(horizontal = 14.dp)) {
+                        Text("Plan an outing", style = MaterialTheme.typography.titleMedium)
+                        Text("Pick time, budget and what you like", style = MaterialTheme.typography.bodySmall)
+                    }
+                    Icon(Lucide.ArrowRight, null)
+                }
+            }
         }
         if (error.isNotEmpty()) item {
             Column(pad) {
@@ -382,6 +395,7 @@ fun PlacesList(city: String, savedOnly: Boolean, user: String, onCity: (String) 
         }
     }
     listing?.let { p -> AddToList(p.id) { listing = null } }
+    if (planning) OutingPlanner(city, places.orEmpty()) { planning = false }
     deleting?.let { p ->
         AlertDialog(
             onDismissRequest = { deleting = null },
