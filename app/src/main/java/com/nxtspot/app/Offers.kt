@@ -2,7 +2,9 @@ package com.nxtspot.app
 
 import android.content.Context
 import android.widget.Toast
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
+import androidx.compose.ui.Alignment
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
@@ -45,12 +47,16 @@ fun OfferRow(offers: List<Offer>, admin: Boolean, onChanged: () -> Unit) {
 
     LazyRow(horizontalArrangement = Arrangement.spacedBy(12.dp), contentPadding = PaddingValues(horizontal = 20.dp)) {
         items(offers) { o ->
-            Surface({ open = o }, Modifier.width(250.dp), shape = RoundedCornerShape(24.dp), color = Color(0xFFFFF0DB)) {
-                Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Icon(Lucide.Tag, null)
-                    Text(o.title, maxLines = 2, style = MaterialTheme.typography.titleMedium)
-                    Text(o.place, maxLines = 1, color = Muted)
-                    Text("Until ${pretty(o.until, "d MMM")}", style = MaterialTheme.typography.labelMedium)
+            Surface({ open = o }, Modifier.size(280.dp, 130.dp), shape = RoundedCornerShape(24.dp), color = Color.White, shadowElevation = 2.dp) {
+                Row {
+                    Box(Modifier.width(64.dp).fillMaxHeight().background(Color(0xFFFF8A4C)), contentAlignment = Alignment.Center) {
+                        Icon(Lucide.Tag, null, tint = Color.White)
+                    }
+                    Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        Text(o.title, maxLines = 2, style = MaterialTheme.typography.titleMedium)
+                        Text(o.place, maxLines = 1, color = Muted)
+                        Text("Until ${pretty(o.until, "d MMM")}", style = MaterialTheme.typography.labelMedium)
+                    }
                 }
             }
         }

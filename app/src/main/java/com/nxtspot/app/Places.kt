@@ -123,6 +123,7 @@ fun PlacesList(city: String, savedOnly: Boolean, user: String, onCity: (String) 
     var refreshing by remember { mutableStateOf(false) }
     var openNow by remember(city) { mutableStateOf(false) }
     val lists = rememberLists()
+    var mood by remember(city) { mutableStateOf("") }
     val interests = rememberInterests()
     var choosing by remember { mutableStateOf(false) }
     var planning by remember(city) { mutableStateOf(false) }
@@ -196,8 +197,12 @@ fun PlacesList(city: String, savedOnly: Boolean, user: String, onCity: (String) 
         return if (p.lat != null && p.lng != null) distanceKm(me.latitude, me.longitude, p.lat, p.lng) else null
     }
     val guide = guides.firstOrNull { it.id == guideId }
+    // Discovery sections show only while nothing is being filtered
+    val browsing = !savedOnly && query.isEmpty() && category.isEmpty() && guide == null && mood.isEmpty() &&
+        !openNow && !nearMe && maxCost == 0
     val filtered = all.filter { p ->
         (guide == null || p.id in guide.places) &&
+            matchesMood(p, mood) &&
             (!openNow || isOpen(p.opens, p.closes) == true) &&
             (maxCost == 0 || (p.budget != null && p.budget <= maxCost)) &&
         (category.isEmpty() || sameCategory(p.category, category)) &&
@@ -217,18 +222,6 @@ fun PlacesList(city: String, savedOnly: Boolean, user: String, onCity: (String) 
             val name = if (chosen == null) "" else listName
             ListBar(lists, name, "$name in $city:\n" + all.joinToString("\n") { "- ${it.name}, ${it.locality}" }) { listName = it }
         }
-        if (!savedOnly && places.orEmpty().size > 1) item {
-            Surface({ planning = true }, pad.fillMaxWidth(), shape = RoundedCornerShape(24.dp), color = Ink, contentColor = Color.White) {
-                Row(Modifier.padding(18.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Icon(Lucide.Route, null, Modifier.size(30.dp), tint = Glow)
-                    Column(Modifier.weight(1f).padding(horizontal = 14.dp)) {
-                        Text("Plan an outing", style = MaterialTheme.typography.titleMedium)
-                        Text("Pick time, budget and what you like", style = MaterialTheme.typography.bodySmall)
-                    }
-                    Icon(Lucide.ArrowRight, null)
-                }
-            }
-        }
         if (error.isNotEmpty()) item {
             Column(pad) {
                 Text(error)
@@ -243,25 +236,6 @@ fun PlacesList(city: String, savedOnly: Boolean, user: String, onCity: (String) 
                 colors = TextFieldDefaults.colors(
                     focusedContainerColor = Color.White, unfocusedContainerColor = Color.White,
                     focusedIndicatorColor = Color.Transparent, unfocusedIndicatorColor = Color.Transparent))
-        }
-        if (!savedOnly && events.isNotEmpty()) {
-            item { Text("Coming up", pad, style = MaterialTheme.typography.headlineSmall) }
-            item { EventRow(events, city, admin) { attempt++ } }
-        }
-        if (!savedOnly && offers.isNotEmpty()) {
-            item { Text("Offers", pad, style = MaterialTheme.typography.headlineSmall) }
-            item { OfferRow(offers, admin) { attempt++ } }
-        }
-        if (!savedOnly && guides.isNotEmpty()) {
-            item { Text("Guides", pad, style = MaterialTheme.typography.headlineSmall) }
-            item { GuideRow(guides, guideId) { guideId = it } }
-        }
-        if (!savedOnly && places.orEmpty().isNotEmpty()) {
-            if (interests.isEmpty()) item { InterestsPrompt(pad) { choosing = true } }
-            else {
-                val picks = forYou(all, interests, visited)
-                if (picks.isNotEmpty()) item { RecentRow(picks, "For you") { open = it } }
-            }
         }
         item { Text("Explore by category", pad, style = MaterialTheme.typography.headlineSmall) }
         item { CategoryGrid(category) { category = it } }
@@ -287,7 +261,34 @@ fun PlacesList(city: String, savedOnly: Boolean, user: String, onCity: (String) 
                 else "No places from $city in this list yet.")
             else EmptyState(Lucide.MapPin, "No places in $city yet. Check back soon.")
         }
-        if (!savedOnly && query.isEmpty() && category.isEmpty() && guide == null && !openNow && !nearMe && maxCost == 0 && all.isNotEmpty()) {
+        if (browsing && (events.isNotEmpty() || offers.isNotEmpty())) item {
+            WhatsOn(events, offers, city, admin) { attempt++ }
+        }
+        if ((browsing || mood.isNotEmpty()) && all.isNotEmpty()) item { MoodRow(all, mood) { mood = it } }
+        if ((browsing || guide != null) && guides.isNotEmpty()) {
+            item { Text("Guides", pad, style = MaterialTheme.typography.headlineSmall) }
+            item { GuideRow(guides, guideId) { guideId = it } }
+        }
+        if (browsing && places.orEmpty().isNotEmpty()) {
+            if (interests.isEmpty()) item { InterestsPrompt(pad) { choosing = true } }
+            else {
+                val picks = forYou(all, interests, visited)
+                if (picks.isNotEmpty()) item { RecentRow(picks, "For you") { open = it } }
+            }
+        }
+        if (browsing && places.orEmpty().size > 1) item {
+            Surface({ planning = true }, pad.fillMaxWidth(), shape = RoundedCornerShape(24.dp), color = Ink, contentColor = Color.White) {
+                Row(Modifier.padding(18.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Icon(Lucide.Route, null, Modifier.size(30.dp), tint = Glow)
+                    Column(Modifier.weight(1f).padding(horizontal = 14.dp)) {
+                        Text("Plan an outing", style = MaterialTheme.typography.titleMedium)
+                        Text("Pick time, budget and what you like", style = MaterialTheme.typography.bodySmall)
+                    }
+                    Icon(Lucide.ArrowRight, null)
+                }
+            }
+        }
+        if (!savedOnly && query.isEmpty() && category.isEmpty() && guide == null && mood.isEmpty() && !openNow && !nearMe && maxCost == 0 && all.isNotEmpty()) {
             all.firstOrNull { it.id in saved }?.let { next ->
                 item {
                     Column(pad.clickable { open = next }) {

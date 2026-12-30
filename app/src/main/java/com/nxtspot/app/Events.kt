@@ -61,18 +61,16 @@ fun EventRow(events: List<Event>, city: String, admin: Boolean, onChanged: () ->
 
     LazyRow(horizontalArrangement = Arrangement.spacedBy(12.dp), contentPadding = PaddingValues(horizontal = 20.dp)) {
         items(events) { e ->
-            Surface({ open = e }, Modifier.width(280.dp), shape = RoundedCornerShape(24.dp), color = Color.White, shadowElevation = 2.dp) {
-                Row(Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Surface(Modifier.size(64.dp), shape = RoundedCornerShape(18.dp), color = Ink, contentColor = Color.White) {
-                        Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
-                            Text(pretty(e.date, "d"), style = MaterialTheme.typography.headlineSmall)
-                            Text(pretty(e.date, "MMM"), style = MaterialTheme.typography.labelMedium)
-                        }
+            Surface({ open = e }, Modifier.size(200.dp, 230.dp), shape = RoundedCornerShape(28.dp), color = Ink, contentColor = Color.White) {
+                Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.SpaceBetween) {
+                    Column {
+                        Text(pretty(e.date, "d"), color = Glow, style = MaterialTheme.typography.displaySmall)
+                        Text(pretty(e.date, "MMM, EEE"), style = MaterialTheme.typography.labelLarge)
                     }
-                    Column(Modifier.padding(start = 12.dp)) {
-                        Text(e.title, maxLines = 1, style = MaterialTheme.typography.titleMedium)
-                        Text(e.venue, maxLines = 1, color = Muted)
-                        if (e.time.isNotEmpty()) Text(e.time, color = Muted, style = MaterialTheme.typography.bodySmall)
+                    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        Text(e.title, maxLines = 2, style = MaterialTheme.typography.titleMedium)
+                        Text(e.venue, maxLines = 1, color = Color(0xCCFFFFFF))
+                        if (e.time.isNotEmpty()) Text(e.time, color = Glow, style = MaterialTheme.typography.bodySmall)
                     }
                 }
             }
