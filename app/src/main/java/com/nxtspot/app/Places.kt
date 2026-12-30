@@ -122,6 +122,9 @@ fun PlacesList(city: String, savedOnly: Boolean, user: String, onCity: (String) 
     var pinning by remember(city) { mutableStateOf<Place?>(null) }
     var refreshing by remember { mutableStateOf(false) }
     var openNow by remember(city) { mutableStateOf(false) }
+    val lists = rememberLists()
+    var listName by remember { mutableStateOf("") }
+    var listing by remember(city) { mutableStateOf<Place?>(null) }
     var nearMe by remember(city) { mutableStateOf(false) }
     var here by remember { mutableStateOf<android.location.Location?>(null) }
     var maxCost by remember(city) { mutableIntStateOf(0) }
@@ -165,7 +168,8 @@ fun PlacesList(city: String, savedOnly: Boolean, user: String, onCity: (String) 
         refreshing = false
     }
 
-    val all = places.orEmpty().filter { !savedOnly || it.id in saved }
+    val chosen = lists[listName]
+    val all = places.orEmpty().filter { !savedOnly || it.id in (chosen ?: saved) }
     fun locate() {
         readLocation(context) {
             here = it
@@ -198,6 +202,10 @@ fun PlacesList(city: String, savedOnly: Boolean, user: String, onCity: (String) 
             if (savedOnly) Text("Your favs in $city", pad.statusBarsPadding().padding(top = 16.dp),
                 style = MaterialTheme.typography.displaySmall)
             else Hero(city, places?.size, user, onCity, onProfile)
+        }
+        if (savedOnly) item {
+            val name = if (chosen == null) "" else listName
+            ListBar(lists, name, "$name in $city:\n" + all.joinToString("\n") { "- ${it.name}, ${it.locality}" }) { listName = it }
         }
         if (error.isNotEmpty()) item {
             Column(pad) {
@@ -242,7 +250,8 @@ fun PlacesList(city: String, savedOnly: Boolean, user: String, onCity: (String) 
             Text("Nothing matches. Places without hours or cost details are hidden by these filters.", pad)
         }
         if (all.isEmpty() && places != null) item {
-            if (savedOnly) EmptyState(Lucide.Heart, "Tap the heart on a place to save it here.")
+            if (savedOnly) EmptyState(Lucide.Heart, if (chosen == null) "Tap the heart on a place to save it here."
+                else "No places from $city in this list yet.")
             else EmptyState(Lucide.MapPin, "No places in $city yet. Check back soon.")
         }
         if (!savedOnly && query.isEmpty() && category.isEmpty() && guide == null && !openNow && !nearMe && maxCost == 0 && all.isNotEmpty()) {
@@ -328,6 +337,7 @@ fun PlacesList(city: String, savedOnly: Boolean, user: String, onCity: (String) 
                                 markVisited(p.id)
                                 Toast.makeText(context, if (been) "Removed from visited" else "Visited! +10 points", Toast.LENGTH_SHORT).show()
                             }
+                            ActionCircle(Lucide.ListPlus, "Lists") { listing = p }
                             ActionCircle(Lucide.Share2, "Share") {
                                 val share = Intent(Intent.ACTION_SEND).setType("text/plain")
                                     .putExtra(Intent.EXTRA_TEXT, "${p.name}, ${p.locality}, $city (found on NxtSpot)")
@@ -371,6 +381,7 @@ fun PlacesList(city: String, savedOnly: Boolean, user: String, onCity: (String) 
             }
         }
     }
+    listing?.let { p -> AddToList(p.id) { listing = null } }
     deleting?.let { p ->
         AlertDialog(
             onDismissRequest = { deleting = null },
