@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "34297495714",
+    "project_id": "nxtspot-346c4",
+    "storage_bucket": "nxtspot-346c4.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:34297495714:android:59cfb57637ca274cd9d7fb",
+        "android_client_info": {
+          "package_name": "com.nxtspot.app"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyDNSroH_4KbU4r4Saw_ixQkUN3nRg2tDrM"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

@@ -106,6 +106,7 @@ fun Profile(city: String, name: String, email: String, onBack: () -> Unit, onFav
                 Tile(Lucide.Calendar, "Add event", 0xFFE3EEF9, Modifier.weight(1f)) { addingEvent = true }
             }
             if (admin) Reports()
+            NotificationSwitch()
             Updates(showButton = true)
             OutlinedButton({ scope.launch { signOut(context) } }, Modifier.fillMaxWidth().height(52.dp)) {
                 Icon(Lucide.LogOut, null, Modifier.size(18.dp))

@@ -58,7 +58,10 @@ class MainActivity : ComponentActivity() {
                 Onboarding { scope.launch { store.edit { it[INTRO] = true } } }
             a[REFRESH] == null -> AuthScreen()
             city == null -> CityPicker(choose)
-            else -> Home(city, a[EMAIL].orEmpty(), choose)
+            else -> {
+                NotificationSetup(city)
+                Home(city, a[EMAIL].orEmpty(), choose)
+            }
         }
     }
 }
