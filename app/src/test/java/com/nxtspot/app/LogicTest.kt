@@ -1,0 +1,26 @@
+package com.nxtspot.app
+
+import java.util.Base64
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class LogicTest {
+    private fun token(exp: Long) =
+        "a." + Base64.getUrlEncoder().withoutPadding().encodeToString("""{"exp":$exp}""".toByteArray()) + ".c"
+
+    @Test
+    fun categoriesIgnoreAccentsAndPlurals() {
+        assertTrue(sameCategory("Cafe", "Cafés"))
+        assertTrue(sameCategory(" mall", "Malls"))
+        assertFalse(sameCategory("Parks", "Malls"))
+    }
+
+    @Test
+    fun tokenRenewsOnlyNearExpiry() {
+        assertFalse(expiresSoon(token(1000), 100))
+        assertTrue(expiresSoon(token(1000), 970))
+        assertTrue(expiresSoon("", 0))
+        assertTrue(expiresSoon("not-a-token", 0))
+    }
+}

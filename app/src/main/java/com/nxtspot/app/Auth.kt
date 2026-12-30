@@ -25,6 +25,9 @@ import androidx.datastore.preferences.preferencesDataStore
 import java.io.IOException
 import java.net.HttpURLConnection
 import java.net.URL
+import java.util.Base64
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.*
 import kotlinx.coroutines.flow.first
 import org.json.JSONObject
@@ -78,17 +81,35 @@ private suspend fun keep(context: Context, json: JSONObject) {
     }
 }
 
-// Offline users stay signed in; only a rejected token signs them out
+private val refreshLock = Mutex()
+
+// True when the login token has under a minute left, or can't be read
+fun expiresSoon(token: String, nowSeconds: Long): Boolean = try {
+    val payload = String(Base64.getUrlDecoder().decode(token.split(".")[1]))
+    val expiry = Regex("\"exp\"\\s*:\\s*(\\d+)").find(payload)?.groupValues?.get(1)?.toLong() ?: 0L
+    expiry - nowSeconds < 60
+} catch (_: IllegalArgumentException) {
+    true
+} catch (_: IndexOutOfBoundsException) {
+    true
+}
+
+// Renews only when needed, one caller at a time.
+// Offline users stay signed in; only a rejected token signs them out.
 suspend fun refreshSession(context: Context) {
-    val saved = context.authStore.data.first()[REFRESH] ?: return
-    try {
-        withContext(NonCancellable) {
-            keep(context, post("/auth/v1/token?grant_type=refresh_token",
-                JSONObject().put("refresh_token", saved)))
+    refreshLock.withLock<Unit> {
+        val stored = context.authStore.data.first()
+        val saved = stored[REFRESH] ?: return@withLock
+        if (!expiresSoon(stored[ACCESS].orEmpty(), System.currentTimeMillis() / 1000)) return@withLock
+        try {
+            withContext(NonCancellable) {
+                keep(context, post("/auth/v1/token?grant_type=refresh_token",
+                    JSONObject().put("refresh_token", saved)))
+            }
+        } catch (e: ApiError) {
+            if (e.code == 400 || e.code == 401) context.authStore.edit { it.clear() }
+        } catch (_: IOException) {
         }
-    } catch (e: ApiError) {
-        if (e.code == 400 || e.code == 401) context.authStore.edit { it.clear() }
-    } catch (_: IOException) {
     }
 }
 
