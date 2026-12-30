@@ -337,7 +337,9 @@ fun PlacesList(city: String, savedOnly: Boolean, user: String, onCity: (String) 
     open?.let { p ->
         Dialog({ open = null }, DialogProperties(usePlatformDefaultWidth = false)) {
             Surface(Modifier.fillMaxSize()) {
-                Column(Modifier.verticalScroll(rememberScrollState())) {
+                // A new place starts at the top
+                val scroll = remember(p.id) { androidx.compose.foundation.ScrollState(0) }
+                Column(Modifier.verticalScroll(scroll)) {
                     Box(Modifier.fillMaxWidth().height(420.dp)) {
                         Photo(p, Modifier.fillMaxSize())
                         Box(Modifier.matchParentSize().background(fade))
@@ -392,6 +394,10 @@ fun PlacesList(city: String, savedOnly: Boolean, user: String, onCity: (String) 
                             Text("About", style = MaterialTheme.typography.headlineSmall)
                             Text(p.about, color = Muted)
                         }
+                        val similar = places.orEmpty()
+                            .filter { it.id != p.id && sameCategory(it.category, p.category) }
+                            .sortedBy { gap(p, it) ?: Double.MAX_VALUE }.take(6)
+                        if (similar.isNotEmpty()) RecentRow(similar, "Similar places", 0.dp) { open = it }
                         Reviews(p.id)
                         if (admin) {
                             HorizontalDivider()
@@ -549,7 +555,7 @@ private fun Hero(city: String, count: Int?, user: String, onCity: (String) -> Un
                             }
                         }
                         Stat(Lucide.MapPin, if (count == null) "Loading places" else "$count places listed")
-                        Text("Weather by Open-Meteo.com", color = Color(0x99FFFFFF), style = MaterialTheme.typography.bodySmall)
+                        WeatherCredit()
                     }
                 }
             }
@@ -565,4 +571,30 @@ fun directions(context: Context, p: Place, city: String) {
     } catch (_: ActivityNotFoundException) {
         Toast.makeText(context, "No maps app installed", Toast.LENGTH_SHORT).show()
     }
+}
+
+@Composable
+private fun WeatherCredit() {
+    val context = LocalContext.current
+    var show by remember { mutableStateOf(false) }
+    Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.CenterEnd) {
+        IconButton({ show = true }, Modifier.size(28.dp)) {
+            Icon(Lucide.Info, "About weather data", Modifier.size(16.dp), Color(0x99FFFFFF))
+        }
+    }
+    if (show) AlertDialog(
+        onDismissRequest = { show = false },
+        title = { Text("Weather data") },
+        text = { Text("Provided by Open-Meteo.com under the CC BY 4.0 licence.") },
+        confirmButton = { TextButton({ show = false }) { Text("Close") } },
+        dismissButton = {
+            TextButton({
+                try {
+                    context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://open-meteo.com")))
+                } catch (_: ActivityNotFoundException) {
+                    Toast.makeText(context, "No browser installed", Toast.LENGTH_SHORT).show()
+                }
+            }) { Text("Open website") }
+        },
+    )
 }

@@ -21,7 +21,7 @@ import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import com.composables.icons.lucide.*
 
-private fun gap(a: Place, b: Place): Double? =
+fun gap(a: Place, b: Place): Double? =
     if (a.lat != null && a.lng != null && b.lat != null && b.lng != null) distanceKm(a.lat, a.lng, b.lat, b.lng) else null
 
 // Random first stop, then the nearest remaining one, preferring a different category.

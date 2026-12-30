@@ -18,6 +18,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.Dp
 import androidx.datastore.preferences.core.stringPreferencesKey
 import com.composables.icons.lucide.*
 import java.io.IOException
@@ -32,10 +33,10 @@ fun addRecent(current: String, id: String) =
     (listOf(id) + current.split(",").filter { it.isNotEmpty() && it != id }).take(8).joinToString(",")
 
 @Composable
-fun RecentRow(places: List<Place>, onOpen: (Place) -> Unit) {
+fun RecentRow(places: List<Place>, title: String = "Recently viewed", inset: Dp = 20.dp, onOpen: (Place) -> Unit) {
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        Text("Recently viewed", Modifier.padding(horizontal = 20.dp), style = MaterialTheme.typography.headlineSmall)
-        LazyRow(horizontalArrangement = Arrangement.spacedBy(12.dp), contentPadding = PaddingValues(horizontal = 20.dp)) {
+        Text(title, Modifier.padding(horizontal = inset), style = MaterialTheme.typography.headlineSmall)
+        LazyRow(horizontalArrangement = Arrangement.spacedBy(12.dp), contentPadding = PaddingValues(horizontal = inset)) {
             items(places) { p ->
                 Column(Modifier.width(120.dp).clickable { onOpen(p) }) {
                     Photo(p, Modifier.size(120.dp, 96.dp).clip(RoundedCornerShape(20.dp)))
