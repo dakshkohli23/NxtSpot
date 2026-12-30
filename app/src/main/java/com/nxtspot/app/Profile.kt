@@ -54,6 +54,7 @@ fun Profile(city: String, name: String, email: String, onBack: () -> Unit, onFav
     var admin by remember { mutableStateOf(false) }
     var adding by remember { mutableStateOf(false) }
     var addingEvent by remember { mutableStateOf(false) }
+    var addingOffer by remember { mutableStateOf(false) }
     var renaming by remember { mutableStateOf(false) }
     var erasing by remember { mutableStateOf(false) }
     var draft by remember { mutableStateOf(name) }
@@ -106,6 +107,7 @@ fun Profile(city: String, name: String, email: String, onBack: () -> Unit, onFav
             }
             if (admin) Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 Tile(Lucide.Calendar, "Add event", 0xFFE3EEF9, Modifier.weight(1f)) { addingEvent = true }
+                Tile(Lucide.Tag, "Add offer", 0xFFFFF0DB, Modifier.weight(1f)) { addingOffer = true }
             }
             if (admin) Reports()
             NotificationSwitch()
@@ -141,6 +143,7 @@ fun Profile(city: String, name: String, email: String, onBack: () -> Unit, onFav
     )
     if (adding) AddListing(city) { adding = false }
     if (addingEvent) AddEvent(city) { addingEvent = false }
+    if (addingOffer) AddOffer(city) { addingOffer = false }
     if (renaming) AlertDialog(
         onDismissRequest = { renaming = false },
         title = { Text("Your name") },

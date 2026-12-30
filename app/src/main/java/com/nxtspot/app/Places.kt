@@ -130,6 +130,7 @@ fun PlacesList(city: String, savedOnly: Boolean, user: String, onCity: (String) 
     var here by remember { mutableStateOf<android.location.Location?>(null) }
     var maxCost by remember(city) { mutableIntStateOf(0) }
     var events by remember(city) { mutableStateOf<List<Event>>(emptyList()) }
+    var offers by remember(city) { mutableStateOf<List<Offer>>(emptyList()) }
     val context = LocalContext.current
     val recent by remember { context.savedStore.data.map { it[RECENT].orEmpty() } }.collectAsState("")
     LaunchedEffect(open?.id) {
@@ -171,6 +172,7 @@ fun PlacesList(city: String, savedOnly: Boolean, user: String, onCity: (String) 
         }
         guides = loadGuides(context, city)
         events = loadEvents(context, city)
+        offers = loadOffers(context, city)
         refreshing = false
     }
 
@@ -243,6 +245,10 @@ fun PlacesList(city: String, savedOnly: Boolean, user: String, onCity: (String) 
         if (!savedOnly && events.isNotEmpty()) {
             item { Text("Coming up", pad, style = MaterialTheme.typography.headlineSmall) }
             item { EventRow(events, city, admin) { attempt++ } }
+        }
+        if (!savedOnly && offers.isNotEmpty()) {
+            item { Text("Offers", pad, style = MaterialTheme.typography.headlineSmall) }
+            item { OfferRow(offers, admin) { attempt++ } }
         }
         if (!savedOnly && guides.isNotEmpty()) {
             item { Text("Guides", pad, style = MaterialTheme.typography.headlineSmall) }

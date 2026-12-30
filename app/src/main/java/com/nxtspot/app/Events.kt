@@ -30,10 +30,10 @@ import org.json.JSONObject
 
 data class Event(val id: String, val title: String, val venue: String, val date: String, val time: String, val details: String)
 
-private fun iso(millis: Long, utc: Boolean) = SimpleDateFormat("yyyy-MM-dd", Locale.US)
+fun iso(millis: Long, utc: Boolean) = SimpleDateFormat("yyyy-MM-dd", Locale.US)
     .apply { if (utc) timeZone = TimeZone.getTimeZone("UTC") }.format(Date(millis))
 
-private fun pretty(date: String, pattern: String): String {
+fun pretty(date: String, pattern: String): String {
     val parsed = SimpleDateFormat("yyyy-MM-dd", Locale.US).parse(date) ?: return date
     return SimpleDateFormat(pattern, Locale.US).format(parsed)
 }
