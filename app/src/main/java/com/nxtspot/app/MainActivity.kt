@@ -1,6 +1,8 @@
 package com.nxtspot.app
 
 import android.content.Context
+import android.content.Intent
+import android.widget.Toast
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -22,13 +24,32 @@ private val CITY = stringPreferencesKey("city")
 private val INTRO = booleanPreferencesKey("intro_seen")
 
 class MainActivity : ComponentActivity() {
+    private var resetToken by mutableStateOf<String?>(null)
+
+    // Reads nxtspot://reset#access_token=...&type=recovery
+    private fun readLink(intent: Intent?) {
+        val link = intent?.data ?: return
+        if (link.scheme != "nxtspot" || link.host != "reset") return
+        val parts = link.fragment.orEmpty().split("&").associate { it.substringBefore("=") to it.substringAfter("=", "") }
+        if (parts["type"] == "recovery") resetToken = parts["access_token"]
+        else Toast.makeText(this, "That reset link has expired. Request a new one.", Toast.LENGTH_LONG).show()
+        intent.data = null
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        readLink(intent)
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         installSplashScreen()
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
+        readLink(intent)
         setContent {
             NxtTheme {
                 Surface(Modifier.fillMaxSize()) { App() }
+                resetToken?.let { token -> NewPassword(token) { resetToken = null } }
             }
         }
     }

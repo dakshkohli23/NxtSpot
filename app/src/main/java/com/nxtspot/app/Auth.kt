@@ -33,11 +33,11 @@ val NAME = stringPreferencesKey("username")
 class ApiError(val code: Int, message: String) : Exception(message)
 
 private suspend fun post(
-    path: String, body: JSONObject, token: String? = null, prefer: String? = null,
+    path: String, body: JSONObject, token: String? = null, prefer: String? = null, method: String = "POST",
 ): JSONObject = withContext(Dispatchers.IO) {
     val c = URL(BuildConfig.SUPABASE_URL.trimEnd('/') + path).openConnection() as HttpURLConnection
     try {
-        c.requestMethod = "POST"
+        c.requestMethod = method
         c.connectTimeout = 15000
         c.readTimeout = 15000
         c.doOutput = true
@@ -164,10 +164,69 @@ fun AuthScreen() {
         Button({ submit() }, Modifier.fillMaxWidth().height(54.dp), enabled = !busy) {
             Text(if (signUp) "Create account" else "Sign in")
         }
+        if (!signUp) TextButton({
+            if (!email.contains('@')) message = "Enter your email first."
+            else {
+                busy = true
+                scope.launch {
+                    message = try {
+                        post("/auth/v1/recover?redirect_to=nxtspot%3A%2F%2Freset", JSONObject().put("email", email.trim()))
+                        "If that email has an account, a reset link is on its way. Open it on this phone."
+                    } catch (e: ApiError) {
+                        e.message.orEmpty()
+                    } catch (_: IOException) {
+                        "Can't connect. Check your internet and try again."
+                    }
+                    busy = false
+                }
+            }
+        }, Modifier.fillMaxWidth(), enabled = !busy) { Text("Forgot password?") }
         TextButton({ signUp = !signUp; message = "" }, Modifier.fillMaxWidth(), enabled = !busy) {
             Text(if (signUp) "I already have an account" else "New here? Create an account")
         }
         if (busy) LinearProgressIndicator(Modifier.fillMaxWidth())
         if (message.isNotEmpty()) Text(message)
     }
+}
+
+// Shown when the app is opened from a password reset email
+@Composable
+fun NewPassword(token: String, onClose: () -> Unit) {
+    val scope = rememberCoroutineScope()
+    var password by remember { mutableStateOf("") }
+    var message by remember { mutableStateOf("") }
+    var done by remember { mutableStateOf(false) }
+    var busy by remember { mutableStateOf(false) }
+    AlertDialog(
+        onDismissRequest = {},
+        title = { Text("Set a new password") },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                if (!done) OutlinedTextField(password, { password = it }, label = { Text("New password") },
+                    singleLine = true, visualTransformation = PasswordVisualTransformation())
+                if (message.isNotEmpty()) Text(message)
+            }
+        },
+        confirmButton = {
+            TextButton({
+                if (done) onClose()
+                else {
+                    busy = true
+                    scope.launch {
+                        try {
+                            post("/auth/v1/user", JSONObject().put("password", password), token, method = "PUT")
+                            done = true
+                            message = "Password changed."
+                        } catch (e: ApiError) {
+                            message = e.message.orEmpty()
+                        } catch (_: IOException) {
+                            message = "Can't connect. Try again."
+                        }
+                        busy = false
+                    }
+                }
+            }, enabled = !busy && (done || password.length >= 6)) { Text(if (done) "Done" else "Save") }
+        },
+        dismissButton = { if (!done) TextButton(onClose, enabled = !busy) { Text("Cancel") } },
+    )
 }
