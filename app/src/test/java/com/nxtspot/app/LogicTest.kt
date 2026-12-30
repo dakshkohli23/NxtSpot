@@ -17,6 +17,12 @@ class LogicTest {
     }
 
     @Test
+    fun distanceIsSensible() {
+        assertTrue(distanceKm(28.6, 77.2, 28.6, 77.2) < 0.001)
+        assertTrue(distanceKm(28.0, 77.2, 29.0, 77.2) in 110.0..112.5)
+    }
+
+    @Test
     fun tokenRenewsOnlyNearExpiry() {
         assertFalse(expiresSoon(token(1000), 100))
         assertTrue(expiresSoon(token(1000), 970))

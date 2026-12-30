@@ -9,6 +9,8 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.slideInVertically
 import androidx.compose.ui.graphics.vector.ImageVector
 import android.content.Context
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -120,6 +122,8 @@ fun PlacesList(city: String, savedOnly: Boolean, user: String, onCity: (String) 
     var pinning by remember(city) { mutableStateOf<Place?>(null) }
     var refreshing by remember { mutableStateOf(false) }
     var openNow by remember(city) { mutableStateOf(false) }
+    var nearMe by remember(city) { mutableStateOf(false) }
+    var here by remember { mutableStateOf<android.location.Location?>(null) }
     var maxCost by remember(city) { mutableIntStateOf(0) }
     var events by remember(city) { mutableStateOf<List<Event>>(emptyList()) }
     val context = LocalContext.current
@@ -162,14 +166,30 @@ fun PlacesList(city: String, savedOnly: Boolean, user: String, onCity: (String) 
     }
 
     val all = places.orEmpty().filter { !savedOnly || it.id in saved }
+    fun locate() {
+        readLocation(context) {
+            here = it
+            nearMe = it != null
+            if (it == null) Toast.makeText(context, "Couldn't get your location. Is it switched on?", Toast.LENGTH_LONG).show()
+        }
+    }
+    val askLocation = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+        if (granted) locate()
+        else Toast.makeText(context, "Allow location to sort by distance", Toast.LENGTH_LONG).show()
+    }
+    fun distanceTo(p: Place): Double? {
+        val me = here ?: return null
+        return if (p.lat != null && p.lng != null) distanceKm(me.latitude, me.longitude, p.lat, p.lng) else null
+    }
     val guide = guides.firstOrNull { it.id == guideId }
-    val shown = all.filter { p ->
+    val filtered = all.filter { p ->
         (guide == null || p.id in guide.places) &&
             (!openNow || isOpen(p.opens, p.closes) == true) &&
             (maxCost == 0 || (p.budget != null && p.budget <= maxCost)) &&
         (category.isEmpty() || sameCategory(p.category, category)) &&
             listOf(p.name, p.locality, p.category).any { it.contains(query.trim(), ignoreCase = true) }
     }
+    val shown = if (nearMe) filtered.sortedBy { distanceTo(it) ?: Double.MAX_VALUE } else filtered
     val pad = Modifier.padding(horizontal = 20.dp)
     PullToRefreshBox(refreshing, { refreshing = true; attempt++ }) {
     LazyColumn(state = listState, verticalArrangement = Arrangement.spacedBy(14.dp),
@@ -207,6 +227,11 @@ fun PlacesList(city: String, savedOnly: Boolean, user: String, onCity: (String) 
         if (category.isNotEmpty() && shown.isEmpty()) item { Text("No $category listed in $city yet.", pad) }
         item {
             Row(Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 20.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                FilterChip(nearMe, {
+                    if (nearMe) nearMe = false
+                    else if (hasLocationPermission(context)) locate()
+                    else askLocation.launch(android.Manifest.permission.ACCESS_COARSE_LOCATION)
+                }, { Text("Near me") }, shape = CircleShape)
                 FilterChip(openNow, { openNow = !openNow }, { Text("Open now") }, shape = CircleShape)
                 listOf(200, 500, 1000).forEach { cost ->
                     FilterChip(maxCost == cost, { maxCost = if (maxCost == cost) 0 else cost }, { Text("Up to ₹$cost") }, shape = CircleShape)
@@ -220,7 +245,7 @@ fun PlacesList(city: String, savedOnly: Boolean, user: String, onCity: (String) 
             if (savedOnly) EmptyState(Lucide.Heart, "Tap the heart on a place to save it here.")
             else EmptyState(Lucide.MapPin, "No places in $city yet. Check back soon.")
         }
-        if (!savedOnly && query.isEmpty() && category.isEmpty() && guide == null && !openNow && maxCost == 0 && all.isNotEmpty()) {
+        if (!savedOnly && query.isEmpty() && category.isEmpty() && guide == null && !openNow && !nearMe && maxCost == 0 && all.isNotEmpty()) {
             all.firstOrNull { it.id in saved }?.let { next ->
                 item {
                     Column(pad.clickable { open = next }) {
@@ -261,7 +286,7 @@ fun PlacesList(city: String, savedOnly: Boolean, user: String, onCity: (String) 
                         Text(p.name, maxLines = 2, style = MaterialTheme.typography.titleMedium)
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Icon(Lucide.MapPin, null, Modifier.size(14.dp), tint = Muted)
-                            Text(" " + p.locality.ifEmpty { city }, maxLines = 1, color = Muted, style = MaterialTheme.typography.bodySmall)
+                            Text(" " + p.locality.ifEmpty { city } + (distanceTo(p)?.let { ", about ${formatKm(it)}" } ?: ""), maxLines = 2, color = Muted, style = MaterialTheme.typography.bodySmall)
                         }
                         if (p.category.isNotEmpty()) Surface(shape = CircleShape, color = Lavender) {
                             Text(p.category, Modifier.padding(horizontal = 10.dp, vertical = 3.dp), style = MaterialTheme.typography.labelMedium)
