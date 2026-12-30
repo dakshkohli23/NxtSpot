@@ -64,6 +64,7 @@ private suspend fun install(context: Context, release: Release) {
 
 @Composable
 fun Updates(showButton: Boolean) {
+    if (BuildConfig.STORE) return // Google Play handles updates
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     var found by remember { mutableStateOf<Release?>(null) }

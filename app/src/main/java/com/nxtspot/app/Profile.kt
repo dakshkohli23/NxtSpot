@@ -55,6 +55,7 @@ fun Profile(city: String, name: String, email: String, onBack: () -> Unit, onFav
     var adding by remember { mutableStateOf(false) }
     var addingEvent by remember { mutableStateOf(false) }
     var renaming by remember { mutableStateOf(false) }
+    var erasing by remember { mutableStateOf(false) }
     var draft by remember { mutableStateOf(name) }
     val favs by remember { context.savedStore.data.map { it[SAVED]?.size ?: 0 } }.collectAsState(0)
     val visits by remember { context.savedStore.data.map { it[VISITED]?.size ?: 0 } }.collectAsState(0)
@@ -112,9 +113,31 @@ fun Profile(city: String, name: String, email: String, onBack: () -> Unit, onFav
                 Icon(Lucide.LogOut, null, Modifier.size(18.dp))
                 Text("  Sign out")
             }
+            TextButton({ erasing = true }, Modifier.fillMaxWidth()) { Text("Delete my account", color = Color(0xFFC62828)) }
             Text("Version ${BuildConfig.VERSION_NAME}", color = Muted)
         }
     }
+    if (erasing) AlertDialog(
+        onDismissRequest = { erasing = false },
+        title = { Text("Delete your account?") },
+        text = { Text("Your account, profile, reviews and reports are removed permanently.") },
+        confirmButton = {
+            TextButton({
+                erasing = false
+                scope.launch {
+                    try {
+                        send(context, "/rest/v1/rpc/delete_my_account", "{}")
+                        context.savedStore.edit { it.clear() }
+                        context.authStore.edit { it.clear() }
+                        Toast.makeText(context, "Account deleted", Toast.LENGTH_LONG).show()
+                    } catch (e: IOException) {
+                        Toast.makeText(context, e.message, Toast.LENGTH_LONG).show()
+                    }
+                }
+            }) { Text("Delete", color = Color(0xFFC62828)) }
+        },
+        dismissButton = { TextButton({ erasing = false }) { Text("Cancel") } },
+    )
     if (adding) AddListing(city) { adding = false }
     if (addingEvent) AddEvent(city) { addingEvent = false }
     if (renaming) AlertDialog(
