@@ -23,6 +23,12 @@ class LogicTest {
     }
 
     @Test
+    fun recentKeepsNewestFirstWithoutRepeats() {
+        assertTrue(addRecent("a,b", "b") == "b,a")
+        assertTrue(addRecent("", "a") == "a")
+    }
+
+    @Test
     fun tokenRenewsOnlyNearExpiry() {
         assertFalse(expiresSoon(token(1000), 100))
         assertTrue(expiresSoon(token(1000), 970))

@@ -99,6 +99,7 @@ fun Profile(city: String, name: String, email: String, onBack: () -> Unit, onFav
             }
             LinearProgressIndicator({ progress }, Modifier.fillMaxWidth().height(8.dp))
             Text("10 points per visit, 2 per fav. Stored on this phone.", color = Muted, style = MaterialTheme.typography.bodySmall)
+            BadgeRow()
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 Tile(Lucide.Heart, "My favs", 0xFFFCE4EC, Modifier.weight(1f), onFavs)
                 if (admin) Tile(Lucide.Plus, "Add listing", 0xFFE1F3E3, Modifier.weight(1f)) { adding = true }

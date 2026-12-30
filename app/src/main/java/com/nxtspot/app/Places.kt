@@ -91,7 +91,7 @@ val SAVED = stringSetPreferencesKey("ids")
 val VISITED = stringSetPreferencesKey("visited")
 
 @Composable
-private fun Photo(p: Place, modifier: Modifier) = Box(modifier.background(Lavender), contentAlignment = Alignment.Center) {
+fun Photo(p: Place, modifier: Modifier) = Box(modifier.background(Lavender), contentAlignment = Alignment.Center) {
     Text(p.name.take(1), style = MaterialTheme.typography.displaySmall)
     if (p.image.isNotEmpty()) AsyncImage(p.image, p.name, Modifier.matchParentSize(), contentScale = ContentScale.Crop)
 }
@@ -131,6 +131,11 @@ fun PlacesList(city: String, savedOnly: Boolean, user: String, onCity: (String) 
     var maxCost by remember(city) { mutableIntStateOf(0) }
     var events by remember(city) { mutableStateOf<List<Event>>(emptyList()) }
     val context = LocalContext.current
+    val recent by remember { context.savedStore.data.map { it[RECENT].orEmpty() } }.collectAsState("")
+    LaunchedEffect(open?.id) {
+        val id = open?.id ?: return@LaunchedEffect
+        context.savedStore.edit { it[RECENT] = addRecent(it[RECENT].orEmpty(), id) }
+    }
     var admin by remember { mutableStateOf(false) }
     var editing by remember { mutableStateOf<Place?>(null) }
     var deleting by remember { mutableStateOf<Place?>(null) }
@@ -297,6 +302,8 @@ fun PlacesList(city: String, savedOnly: Boolean, user: String, onCity: (String) 
                     }
                 }
             }
+            val seen = recent.split(",").mapNotNull { id -> all.firstOrNull { it.id == id } }
+            if (seen.isNotEmpty()) item { RecentRow(seen) { open = it } }
             item { Text("All places", pad, style = MaterialTheme.typography.headlineSmall) }
         }
         if (guide != null) item { Text(guide.title, pad, style = MaterialTheme.typography.headlineSmall) }
