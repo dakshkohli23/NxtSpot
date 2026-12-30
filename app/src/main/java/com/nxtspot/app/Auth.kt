@@ -1,6 +1,12 @@
 package com.nxtspot.app
 
 import android.content.Context
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.style.TextAlign
+import com.composables.icons.lucide.*
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
@@ -142,50 +148,65 @@ fun AuthScreen() {
         }
     }
 
+    var reveal by remember { mutableStateOf(false) }
+
+    fun forgot() {
+        if (!email.contains('@')) {
+            message = "Enter your email first."
+            return
+        }
+        busy = true
+        scope.launch {
+            message = try {
+                post("/auth/v1/recover?redirect_to=nxtspot%3A%2F%2Freset", JSONObject().put("email", email.trim()))
+                "If that email has an account, a reset link is on its way. Open it on this phone."
+            } catch (e: ApiError) {
+                e.message.orEmpty()
+            } catch (_: IOException) {
+                "Can't connect. Check your internet and try again."
+            }
+            busy = false
+        }
+    }
+
     @Composable
     fun field(value: String, label: String, secret: Boolean, onChange: (String) -> Unit) =
-        OutlinedTextField(value, onChange, Modifier.fillMaxWidth(), label = { Text(label) },
-            singleLine = true,
-            visualTransformation = if (secret) PasswordVisualTransformation()
+        OutlinedTextField(value, onChange, Modifier.fillMaxWidth(), label = { Text(label) }, singleLine = true,
+            leadingIcon = { Icon(if (secret) Lucide.Lock else Lucide.Mail, null, Modifier.size(20.dp)) },
+            trailingIcon = if (!secret) null else {
+                { IconButton({ reveal = !reveal }) { Icon(if (reveal) Lucide.EyeOff else Lucide.Eye, "Show password") } }
+            },
+            visualTransformation = if (secret && !reveal) PasswordVisualTransformation()
                 else androidx.compose.ui.text.input.VisualTransformation.None,
-            keyboardOptions = KeyboardOptions(
-                keyboardType = if (secret) KeyboardType.Password else KeyboardType.Email))
+            keyboardOptions = KeyboardOptions(keyboardType = if (secret) KeyboardType.Password else KeyboardType.Email))
 
-    Column(
-        Modifier.fillMaxSize().safeDrawingPadding().verticalScroll(rememberScrollState()).padding(28.dp),
-        verticalArrangement = Arrangement.spacedBy(14.dp),
-    ) {
-        Spacer(Modifier.height(48.dp))
-        Text(if (signUp) "Create your account" else "Welcome back",
-            style = MaterialTheme.typography.displaySmall)
-        field(email, "Email", false) { email = it }
-        field(password, "Password", true) { password = it }
-        if (signUp) field(repeat, "Repeat password", true) { repeat = it }
-        Button({ submit() }, Modifier.fillMaxWidth().height(54.dp), enabled = !busy) {
-            Text(if (signUp) "Create account" else "Sign in")
-        }
-        if (!signUp) TextButton({
-            if (!email.contains('@')) message = "Enter your email first."
-            else {
-                busy = true
-                scope.launch {
-                    message = try {
-                        post("/auth/v1/recover?redirect_to=nxtspot%3A%2F%2Freset", JSONObject().put("email", email.trim()))
-                        "If that email has an account, a reset link is on its way. Open it on this phone."
-                    } catch (e: ApiError) {
-                        e.message.orEmpty()
-                    } catch (_: IOException) {
-                        "Can't connect. Check your internet and try again."
+    Column(Modifier.fillMaxSize().imePadding().verticalScroll(rememberScrollState())) {
+        DarkHeader(if (signUp) "Join NxtSpot" else "Welcome back", "Discover your city. Find places worth visiting.")
+        Column(Modifier.padding(24.dp).navigationBarsPadding(), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+            Surface(shape = CircleShape, color = Lavender) {
+                Row(Modifier.padding(5.dp)) {
+                    listOf(false to "Sign in", true to "Create account").forEach { (mode, label) ->
+                        Surface({ signUp = mode; message = "" }, Modifier.weight(1f), enabled = !busy, shape = CircleShape,
+                            color = if (signUp == mode) Ink else Lavender,
+                            contentColor = if (signUp == mode) Color.White else Ink) {
+                            Text(label, Modifier.padding(vertical = 12.dp), textAlign = TextAlign.Center)
+                        }
                     }
-                    busy = false
                 }
             }
-        }, Modifier.fillMaxWidth(), enabled = !busy) { Text("Forgot password?") }
-        TextButton({ signUp = !signUp; message = "" }, Modifier.fillMaxWidth(), enabled = !busy) {
-            Text(if (signUp) "I already have an account" else "New here? Create an account")
+            field(email, "Email", false) { email = it }
+            field(password, "Password", true) { password = it }
+            if (signUp) field(repeat, "Repeat password", true) { repeat = it }
+            else TextButton({ forgot() }, Modifier.align(Alignment.End), enabled = !busy) { Text("Forgot password?") }
+            Button({ submit() }, Modifier.fillMaxWidth().height(56.dp), enabled = !busy) {
+                Text(if (signUp) "Create account" else "Sign in")
+                Icon(Lucide.ArrowRight, null, Modifier.padding(start = 8.dp).size(18.dp))
+            }
+            if (busy) LinearProgressIndicator(Modifier.fillMaxWidth())
+            if (message.isNotEmpty()) Surface(shape = RoundedCornerShape(16.dp), color = Lavender) {
+                Text(message, Modifier.fillMaxWidth().padding(14.dp))
+            }
         }
-        if (busy) LinearProgressIndicator(Modifier.fillMaxWidth())
-        if (message.isNotEmpty()) Text(message)
     }
 }
 

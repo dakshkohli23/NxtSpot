@@ -118,10 +118,19 @@ fun Onboarding(onDone: () -> Unit) {
 
 @Composable
 fun CityPicker(onCity: (String) -> Unit) {
-    Column(Modifier.fillMaxSize().safeDrawingPadding().padding(28.dp), verticalArrangement = Arrangement.Center) {
-        Text("Choose your city", Modifier.padding(bottom = 24.dp), style = MaterialTheme.typography.displaySmall)
-        cities.forEach {
-            OutlinedButton({ onCity(it) }, Modifier.fillMaxWidth().padding(bottom = 8.dp).height(54.dp)) { Text(it) }
+    Column(Modifier.fillMaxSize()) {
+        DarkHeader("Choose your city", "You can change it any time.")
+        Column(Modifier.padding(24.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+            listOf(Triple("Ghaziabad", Lucide.Store, 0xFFFFF0DB), Triple("Noida", Lucide.TreePine, 0xFFE1F3E3),
+                Triple("Delhi", Lucide.Landmark, 0xFFE7E5FB)).forEach { (name, icon, tint) ->
+                Surface({ onCity(name) }, Modifier.fillMaxWidth(), shape = RoundedCornerShape(26.dp), color = Color(tint)) {
+                    Row(Modifier.padding(22.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Icon(icon, null, Modifier.size(34.dp))
+                        Text(name, Modifier.weight(1f).padding(start = 18.dp), style = MaterialTheme.typography.headlineSmall)
+                        Icon(Lucide.ArrowRight, null)
+                    }
+                }
+            }
         }
     }
 }

@@ -217,7 +217,8 @@ fun PlacesList(city: String, savedOnly: Boolean, user: String, onCity: (String) 
             Text("Nothing matches. Places without hours or cost details are hidden by these filters.", pad)
         }
         if (all.isEmpty() && places != null) item {
-            Text(modifier = pad, text = if (savedOnly) "Tap the heart on a place to save it here." else "No places in $city yet.")
+            if (savedOnly) EmptyState(Lucide.Heart, "Tap the heart on a place to save it here.")
+            else EmptyState(Lucide.MapPin, "No places in $city yet. Check back soon.")
         }
         if (!savedOnly && query.isEmpty() && category.isEmpty() && guide == null && !openNow && maxCost == 0 && all.isNotEmpty()) {
             all.firstOrNull { it.id in saved }?.let { next ->
@@ -276,59 +277,70 @@ fun PlacesList(city: String, savedOnly: Boolean, user: String, onCity: (String) 
     open?.let { p ->
         Dialog({ open = null }, DialogProperties(usePlatformDefaultWidth = false)) {
             Surface(Modifier.fillMaxSize()) {
-                Column(Modifier.safeDrawingPadding().verticalScroll(rememberScrollState()).padding(16.dp),
-                    verticalArrangement = Arrangement.spacedBy(14.dp)) {
-                    Box(Modifier.fillMaxWidth().height(360.dp).clip(RoundedCornerShape(32.dp))) {
+                Column(Modifier.verticalScroll(rememberScrollState())) {
+                    Box(Modifier.fillMaxWidth().height(420.dp)) {
                         Photo(p, Modifier.fillMaxSize())
-                        Surface({ open = null }, Modifier.padding(14.dp).size(44.dp), shape = CircleShape, color = Color.White) {
-                            Box(contentAlignment = Alignment.Center) { Icon(Lucide.ArrowLeft, "Back") }
+                        Box(Modifier.matchParentSize().background(fade))
+                        Row(Modifier.fillMaxWidth().statusBarsPadding().padding(16.dp), horizontalArrangement = Arrangement.SpaceBetween) {
+                            Surface({ open = null }, Modifier.size(44.dp), shape = CircleShape, color = Color.White) {
+                                Box(contentAlignment = Alignment.Center) { Icon(Lucide.ArrowLeft, "Back") }
+                            }
+                            Heart(p.id in saved, Modifier) { toggle(p.id) }
                         }
-                        Heart(p.id in saved, Modifier.align(Alignment.TopEnd).padding(14.dp)) { toggle(p.id) }
+                        Column(Modifier.align(Alignment.BottomStart).padding(start = 24.dp, end = 24.dp, bottom = 52.dp)) {
+                            if (p.category.isNotEmpty()) Text(p.category, color = Glow)
+                            Text(p.name, color = Color.White, style = MaterialTheme.typography.displaySmall)
+                            Text(listOf(p.locality, city).filter { it.isNotEmpty() }.joinToString(", "), color = Color(0xCCFFFFFF))
+                        }
                     }
-                    Text(p.name, style = MaterialTheme.typography.displaySmall)
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Icon(Lucide.MapPin, null, Modifier.size(20.dp), tint = Accent)
-                        Text(listOf(p.locality, city).filter { it.isNotEmpty() }.joinToString(", "), color = Muted)
-                    }
-                    if (p.category.isNotEmpty()) SuggestionChip({}, { Text(p.category) }, shape = CircleShape)
-                    isOpen(p.opens, p.closes)?.let { now ->
-                        Text("${if (now) "Open now" else "Closed now"}  (${p.opens} to ${p.closes})",
-                            color = if (now) Color(0xFF1B7F4B) else Color(0xFFC62828))
-                    }
-                    p.budget?.let { Text("About ₹$it per person", color = Muted) }
-                    if (p.about.isNotEmpty()) {
-                        Text("About", style = MaterialTheme.typography.headlineSmall)
-                        Text(p.about, color = Muted)
-                    }
-                    Button({ directions(context, p, city) }, Modifier.fillMaxWidth().height(56.dp),
-                        colors = ButtonDefaults.buttonColors(containerColor = Accent)) { Text("Get directions") }
-                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Column(Modifier.offset(y = (-28).dp).fillMaxWidth()
+                        .background(Ivory, RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp))
+                        .padding(24.dp).navigationBarsPadding(), verticalArrangement = Arrangement.spacedBy(16.dp)) {
                         val been = p.id in visited
-                        FilledTonalButton({
-                            markVisited(p.id)
-                            Toast.makeText(context, if (been) "Removed from visited" else "Visited! +10 points", Toast.LENGTH_SHORT).show()
-                        }, Modifier.weight(1f).height(52.dp)) {
-                            Icon(Lucide.CircleCheck, null, Modifier.size(18.dp))
-                            Text(if (been) " Visited" else " I've been here")
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
+                            ActionCircle(Lucide.Navigation, "Directions", true) { directions(context, p, city) }
+                            ActionCircle(Lucide.CircleCheck, if (been) "Visited" else "Been here", been) {
+                                markVisited(p.id)
+                                Toast.makeText(context, if (been) "Removed from visited" else "Visited! +10 points", Toast.LENGTH_SHORT).show()
+                            }
+                            ActionCircle(Lucide.Share2, "Share") {
+                                val share = Intent(Intent.ACTION_SEND).setType("text/plain")
+                                    .putExtra(Intent.EXTRA_TEXT, "${p.name}, ${p.locality}, $city (found on NxtSpot)")
+                                context.startActivity(Intent.createChooser(share, "Share place"))
+                            }
                         }
-                        OutlinedButton({
-                            val send = Intent(Intent.ACTION_SEND).setType("text/plain")
-                                .putExtra(Intent.EXTRA_TEXT, "${p.name}, ${p.locality}, $city (found on NxtSpot)")
-                            context.startActivity(Intent.createChooser(send, "Share place"))
-                        }, Modifier.weight(1f).height(52.dp)) {
-                            Icon(Lucide.Share2, null, Modifier.size(18.dp))
-                            Text(" Share")
+                        val now = isOpen(p.opens, p.closes)
+                        if (now != null || p.budget != null) Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                            if (now != null) Surface(Modifier.weight(1f), shape = RoundedCornerShape(20.dp), color = Color.White) {
+                                Column(Modifier.padding(16.dp)) {
+                                    Text(if (now) "Open now" else "Closed now", style = MaterialTheme.typography.titleMedium,
+                                        color = if (now) Color(0xFF1B7F4B) else Color(0xFFC62828))
+                                    Text("${p.opens} to ${p.closes}", color = Muted)
+                                }
+                            }
+                            p.budget?.let {
+                                Surface(Modifier.weight(1f), shape = RoundedCornerShape(20.dp), color = Color.White) {
+                                    Column(Modifier.padding(16.dp)) {
+                                        Text("₹$it", style = MaterialTheme.typography.titleMedium)
+                                        Text("per person", color = Muted)
+                                    }
+                                }
+                            }
                         }
-                    }
-                    Reviews(p.id)
-                    if (admin) OutlinedButton({ editing = p }, Modifier.fillMaxWidth().height(52.dp)) { Text("Edit listing") }
-                    if (admin) OutlinedButton({ pinning = p }, Modifier.fillMaxWidth().height(52.dp)) {
-                        Icon(Lucide.Bookmark, null, Modifier.size(18.dp))
-                        Text("  Add to guide")
-                    }
-                    if (admin) TextButton({ deleting = p }, Modifier.fillMaxWidth()) {
-                        Icon(Lucide.Trash2, null, Modifier.size(18.dp), tint = Color(0xFFC62828))
-                        Text("  Delete listing", color = Color(0xFFC62828))
+                        if (p.about.isNotEmpty()) {
+                            Text("About", style = MaterialTheme.typography.headlineSmall)
+                            Text(p.about, color = Muted)
+                        }
+                        Reviews(p.id)
+                        if (admin) {
+                            HorizontalDivider()
+                            Text("Admin", style = MaterialTheme.typography.titleMedium)
+                            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
+                                ActionCircle(Lucide.Pencil, "Edit") { editing = p }
+                                ActionCircle(Lucide.Bookmark, "Guide") { pinning = p }
+                                ActionCircle(Lucide.Trash2, "Delete") { deleting = p }
+                            }
+                        }
                     }
                 }
             }

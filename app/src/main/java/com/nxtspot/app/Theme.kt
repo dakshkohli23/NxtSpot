@@ -8,6 +8,7 @@ import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.unit.dp
 
 val Ivory = Color(0xFFF8F7F3)
 val Accent = Color(0xFF6C68A8)
@@ -36,6 +37,12 @@ fun NxtTheme(content: @Composable () -> Unit) = MaterialTheme(
         background = Ivory, onBackground = Ink,
         surface = Ivory, onSurface = Ink, onSurfaceVariant = Muted,
         secondaryContainer = Lavender, onSecondaryContainer = Ink,
+    ),
+    shapes = androidx.compose.material3.Shapes(
+        extraSmall = androidx.compose.foundation.shape.RoundedCornerShape(16.dp),
+        small = androidx.compose.foundation.shape.RoundedCornerShape(14.dp),
+        medium = androidx.compose.foundation.shape.RoundedCornerShape(20.dp),
+        large = androidx.compose.foundation.shape.RoundedCornerShape(28.dp),
     ),
     typography = nunito(Typography(
         displaySmall = serif.copy(fontSize = 38.sp, lineHeight = 44.sp),

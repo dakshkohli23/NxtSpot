@@ -169,13 +169,10 @@ fun AddListing(currentCity: String, onClose: () -> Unit) {
 
     Dialog({ if (!busy) onClose() }, DialogProperties(usePlatformDefaultWidth = false)) {
         Surface(Modifier.fillMaxSize()) {
-            Column(Modifier.safeDrawingPadding().verticalScroll(rememberScrollState()).padding(vertical = 16.dp),
+            Column(Modifier.imePadding().verticalScroll(rememberScrollState()).navigationBarsPadding().padding(bottom = 16.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 val pad = Modifier.padding(horizontal = 20.dp).fillMaxWidth()
-                Row(Modifier.padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                    IconButton(onClose, enabled = !busy) { Icon(Lucide.ArrowLeft, "Back") }
-                    Text("New listing", style = MaterialTheme.typography.headlineSmall)
-                }
+                DarkHeader("New listing", "Add a place people will enjoy.") { if (!busy) onClose() }
                 Row(pad, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     cities.forEach { FilterChip(city == it, { city = it }, { Text(it) }) }
                 }
