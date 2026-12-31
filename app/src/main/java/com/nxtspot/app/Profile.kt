@@ -40,7 +40,7 @@ suspend fun loadName(context: Context) {
 
 @Composable
 private fun Tile(icon: ImageVector, title: String, tint: Long, modifier: Modifier, onClick: () -> Unit) =
-    Surface(onClick, modifier.height(104.dp), shape = RoundedCornerShape(22.dp), color = Color(tint)) {
+    Surface(onClick, modifier.height(104.dp), shape = RoundedCornerShape(22.dp), color = Color(tint), contentColor = PastelInk) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.SpaceBetween) {
             Icon(icon, null, Modifier.size(28.dp))
             Text(title, style = MaterialTheme.typography.titleMedium)
@@ -77,7 +77,7 @@ fun Profile(city: String, name: String, email: String, onBack: () -> Unit, onFav
             .background(Color(0xFF0D1522), RoundedCornerShape(bottomStart = 36.dp, bottomEnd = 36.dp))
             .statusBarsPadding().padding(20.dp), horizontalAlignment = Alignment.CenterHorizontally) {
             IconButton(onBack, Modifier.align(Alignment.Start)) { Icon(Lucide.ArrowLeft, "Back", tint = Color.White) }
-            Surface(Modifier.size(92.dp), shape = CircleShape, color = Color(0xFF3DFCB0)) {
+            Surface(Modifier.size(92.dp), shape = CircleShape, color = Color(0xFF3DFCB0), contentColor = PastelInk) {
                 Box(contentAlignment = Alignment.Center) { Text(name.take(1).uppercase(), style = MaterialTheme.typography.displaySmall) }
             }
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -115,6 +115,7 @@ fun Profile(city: String, name: String, email: String, onBack: () -> Unit, onFav
                 Icon(Lucide.Heart, null, Modifier.size(18.dp))
                 Text("  My interests")
             }
+            ThemeChoice()
             NotificationSwitch()
             Updates(showButton = true)
             OutlinedButton({ scope.launch { signOut(context) } }, Modifier.fillMaxWidth().height(52.dp)) {

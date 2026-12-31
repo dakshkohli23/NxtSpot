@@ -3,6 +3,10 @@ package com.nxtspot.app
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.text.style.TextAlign
+import coil.compose.AsyncImage
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
@@ -36,82 +40,46 @@ import kotlinx.coroutines.launch
 val cities = listOf("Ghaziabad", "Noida", "Delhi")
 private val Blue = Color(0xFF7D7AAE)
 
-private val intro = listOf(
-    "Discover your city" to "Places worth visiting in Ghaziabad, Noida and Delhi.",
-    "Find hidden gems" to "Quiet cafés, gardens and corners that locals recommend.",
-    "Save and share places" to "Keep a list for weekends, dates and days out with friends.",
-)
-
-// Original artwork drawn in code: skyline, garden arch, saved cards
+// Drawn mountains and lake, shown until a welcome photo is uploaded
 @Composable
-private fun Art(page: Int, modifier: Modifier) = Canvas(modifier) {
+private fun Mountains(modifier: Modifier) = Canvas(modifier) {
     val w = size.width
     val h = size.height
-    fun box(x: Float, y: Float, bw: Float, bh: Float, c: Color, r: Float = 0.03f) =
-        drawRoundRect(c, Offset(w * x, h * y), Size(w * bw, h * bh), CornerRadius(w * r))
-    fun dot(x: Float, y: Float, r: Float, c: Color) = drawCircle(c, w * r, Offset(w * x, h * y))
-    when (page) {
-        0 -> {
-            dot(.72f, .24f, .11f, Color.White)
-            box(.08f, .52f, .18f, .36f, Blue)
-            box(.29f, .34f, .2f, .54f, Ink)
-            box(.52f, .58f, .16f, .3f, Blue)
-            box(.71f, .46f, .2f, .42f, Ink)
-            dot(.39f, .2f, .08f, Ink)
-            dot(.39f, .2f, .03f, Ivory)
-        }
-        1 -> {
-            box(.24f, .14f, .52f, .76f, Ink, .26f)
-            box(.31f, .21f, .38f, .69f, Ivory, .19f)
-            dot(.5f, .42f, .08f, Blue)
-            dot(.18f, .76f, .13f, Blue)
-            dot(.82f, .72f, .16f, Blue)
-            box(.47f, .6f, .06f, .3f, Ink)
-            dot(.5f, .6f, .1f, Ink)
-        }
-        else -> {
-            box(.14f, .12f, .56f, .5f, Blue, .06f)
-            box(.3f, .34f, .56f, .54f, Color.White, .06f)
-            box(.36f, .4f, .44f, .26f, Lavender)
-            box(.36f, .72f, .3f, .03f, Ink)
-            box(.36f, .8f, .2f, .03f, Blue)
-            dot(.82f, .34f, .09f, Ink)
-            dot(.82f, .34f, .03f, Ivory)
-        }
+    fun shape(color: Long, vararg points: Pair<Float, Float>) {
+        val path = androidx.compose.ui.graphics.Path()
+        points.forEachIndexed { i, (x, y) -> if (i == 0) path.moveTo(x * w, y * h) else path.lineTo(x * w, y * h) }
+        path.close()
+        drawPath(path, Color(color))
     }
+    drawRect(Color(0xFFD4E4F7))
+    shape(0xFF8FA9C4, 0f to .58f, .24f to .38f, .4f to .52f, .66f to .34f, 1f to .56f, 1f to .7f, 0f to .7f)
+    shape(0xFFFFFFFF, .24f to .38f, .31f to .44f, .25f to .43f, .19f to .42f)
+    shape(0xFFFFFFFF, .66f to .34f, .76f to .41f, .68f to .40f, .59f to .39f)
+    shape(0xFF24485A, 0f to .6f, .2f to .57f, .45f to .66f, .8f to .58f, 1f to .62f, 1f to .72f, 0f to .72f)
+    shape(0xFF2F6E85, 0f to .68f, 1f to .68f, 1f to 1f, 0f to 1f)
+    shape(0xFF26333C, .3f to 1f, .55f to .76f, .62f to .8f, .9f to 1f)
 }
 
 @Composable
 fun Onboarding(onDone: () -> Unit) {
-    val pager = rememberPagerState { intro.size }
-    val scope = rememberCoroutineScope()
-    Column(Modifier.fillMaxSize().safeDrawingPadding().padding(bottom = 24.dp)) {
-        TextButton(onDone, Modifier.align(Alignment.End).padding(end = 12.dp)) { Text("Skip") }
-        HorizontalPager(pager, Modifier.weight(1f)) { page ->
-            Column(Modifier.fillMaxSize().padding(horizontal = 28.dp), verticalArrangement = Arrangement.Bottom) {
-                Box(Modifier.weight(1f).fillMaxWidth().clip(RoundedCornerShape(32.dp)).background(Lavender),
-                    contentAlignment = Alignment.Center) {
-                    Art(page, Modifier.fillMaxWidth().aspectRatio(1f).graphicsLayer {
-                        val off = pager.currentPage - page + pager.currentPageOffsetFraction
-                        translationX = off * size.width * 0.35f
-                        alpha = 1f - kotlin.math.abs(off).coerceIn(0f, 1f) * 0.6f
-                    })
-                }
-                Text(intro[page].first, Modifier.padding(top = 28.dp), style = MaterialTheme.typography.displaySmall)
-                Text(intro[page].second, Modifier.padding(top = 10.dp).heightIn(min = 48.dp), color = Muted)
-            }
+    val dark = Color(0xFF14181F)
+    Box(Modifier.fillMaxSize()) {
+        Mountains(Modifier.fillMaxSize())
+        AsyncImage("${BuildConfig.SUPABASE_URL.trimEnd('/')}/storage/v1/object/public/photos/welcome.jpg?v=$heroVersion",
+            null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
+        Box(Modifier.fillMaxWidth().fillMaxHeight(0.55f).background(
+            Brush.verticalGradient(listOf(Color(0xFFD4E4F7), Color(0xD9D4E4F7), Color.Transparent))))
+        Column(Modifier.fillMaxWidth().statusBarsPadding().padding(32.dp), horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Spacer(Modifier.height(24.dp))
+            Icon(painterResource(R.drawable.ic_mark), null, Modifier.size(84.dp), dark)
+            Text("nxtspot.", color = dark, style = MaterialTheme.typography.displaySmall)
+            Text("Discover your city. Cafés, temples, markets and hidden gems.\nYour next spot is just around the corner.",
+                color = dark, textAlign = TextAlign.Center)
         }
-        Row(Modifier.align(Alignment.CenterHorizontally).padding(20.dp)) {
-            repeat(intro.size) {
-                val width by animateDpAsState(if (it == pager.currentPage) 24.dp else 8.dp, label = "dot")
-                Box(Modifier.padding(3.dp).size(width, 8.dp).clip(CircleShape).background(Ink))
-            }
-        }
-        Button({
-            if (pager.currentPage == intro.lastIndex) onDone()
-            else scope.launch { pager.animateScrollToPage(pager.currentPage + 1) }
-        }, Modifier.fillMaxWidth().padding(horizontal = 28.dp).height(54.dp)) {
-            Text(if (pager.currentPage == intro.lastIndex) "Get started" else "Next")
+        Button(onDone, Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(bottom = 48.dp).width(220.dp).height(56.dp),
+            colors = ButtonDefaults.buttonColors(containerColor = Color.White, contentColor = dark)) {
+            Text("Get Started", style = MaterialTheme.typography.titleMedium)
         }
     }
 }
@@ -123,7 +91,7 @@ fun CityPicker(onCity: (String) -> Unit) {
         Column(Modifier.padding(24.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
             listOf(Triple("Ghaziabad", Lucide.Store, 0xFFFFF0DB), Triple("Noida", Lucide.TreePine, 0xFFE1F3E3),
                 Triple("Delhi", Lucide.Landmark, 0xFFE7E5FB)).forEach { (name, icon, tint) ->
-                Surface({ onCity(name) }, Modifier.fillMaxWidth(), shape = RoundedCornerShape(26.dp), color = Color(tint)) {
+                Surface({ onCity(name) }, Modifier.fillMaxWidth(), shape = RoundedCornerShape(26.dp), color = Color(tint), contentColor = PastelInk) {
                     Row(Modifier.padding(22.dp), verticalAlignment = Alignment.CenterVertically) {
                         Icon(icon, null, Modifier.size(34.dp))
                         Text(name, Modifier.weight(1f).padding(start = 18.dp), style = MaterialTheme.typography.headlineSmall)
@@ -159,12 +127,12 @@ fun Home(city: String, email: String, onCity: (String) -> Unit) {
                 }
             }
             Surface(Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(12.dp),
-                shape = CircleShape, color = Color.White, shadowElevation = 10.dp) {
+                shape = CircleShape, color = Card, shadowElevation = 10.dp) {
                 Row(Modifier.padding(5.dp)) {
                     Tab.entries.forEach {
                         val on = tab == it
-                        Surface({ tab = it }, shape = CircleShape, color = if (on) Ink else Color.White,
-                            contentColor = if (on) Color.White else Ink) {
+                        Surface({ tab = it }, shape = CircleShape, color = if (on) Ink else Card,
+                            contentColor = if (on) OnInk else Ink) {
                             Column(Modifier.width(88.dp).padding(vertical = 8.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                                 Icon(when (it) { Tab.Explore -> Lucide.Globe; Tab.Places -> Lucide.Map; Tab.Favs -> Lucide.Heart },
                                     null, Modifier.size(20.dp))

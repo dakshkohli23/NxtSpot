@@ -27,11 +27,11 @@ fun WhatsOn(events: List<Event>, offers: List<Offer>, city: String, admin: Boole
     Column(Modifier.animateContentSize(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Row(Modifier.fillMaxWidth().padding(horizontal = 20.dp), verticalAlignment = Alignment.CenterVertically) {
             Text("What's on", Modifier.weight(1f), style = MaterialTheme.typography.headlineSmall)
-            Surface(shape = CircleShape, color = Color.White) {
+            Surface(shape = CircleShape, color = Card) {
                 Row(Modifier.padding(4.dp)) {
                     listOf("Events" to events.size, "Offers" to offers.size).forEachIndexed { i, (label, count) ->
-                        if (count > 0) Surface({ picked = i }, shape = CircleShape, color = if (tab == i) Ink else Color.White,
-                            contentColor = if (tab == i) Color.White else Ink) {
+                        if (count > 0) Surface({ picked = i }, shape = CircleShape, color = if (tab == i) Ink else Card,
+                            contentColor = if (tab == i) OnInk else Ink) {
                             Text("$label $count", Modifier.padding(horizontal = 14.dp, vertical = 8.dp),
                                 style = MaterialTheme.typography.labelLarge)
                         }

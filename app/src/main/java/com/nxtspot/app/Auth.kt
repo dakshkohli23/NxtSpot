@@ -209,7 +209,7 @@ fun AuthScreen() {
                     listOf(false to "Sign in", true to "Create account").forEach { (mode, label) ->
                         Surface({ signUp = mode; message = "" }, Modifier.weight(1f), enabled = !busy, shape = CircleShape,
                             color = if (signUp == mode) Ink else Lavender,
-                            contentColor = if (signUp == mode) Color.White else Ink) {
+                            contentColor = if (signUp == mode) OnInk else Ink) {
                             Text(label, Modifier.padding(vertical = 12.dp), textAlign = TextAlign.Center)
                         }
                     }

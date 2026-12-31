@@ -113,12 +113,27 @@ fun AddListing(currentCity: String, onClose: () -> Unit) {
     var budget by remember { mutableStateOf("") }
     var opens by remember { mutableStateOf("") }
     var closes by remember { mutableStateOf("") }
+    var facilities by remember { mutableStateOf("") }
     var spot by remember { mutableStateOf<Pair<Double, Double>?>(null) }
     var picking by remember { mutableStateOf(false) }
     var stage by remember { mutableStateOf("") }
     var busy by remember { mutableStateOf(false) }
     fun toast(text: String) = Toast.makeText(context, text, Toast.LENGTH_LONG).show()
     val pickPhoto = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { photo = it }
+    val pickWelcome = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
+        if (uri != null) scope.launch {
+            busy = true
+            stage = "Uploading welcome photo..."
+            try {
+                upload(context, uri, "welcome.jpg")
+                heroVersion = System.currentTimeMillis()
+                toast("Welcome photo updated")
+            } catch (e: IOException) {
+                toast(e.message.orEmpty())
+            }
+            busy = false
+        }
+    }
     val pickHeader = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
         if (uri != null) scope.launch {
             busy = true
@@ -150,7 +165,7 @@ fun AddListing(currentCity: String, onClose: () -> Unit) {
                 val point = spot
                 if (!many && point != null) list.getJSONObject(0).put("lat", point.first).put("lng", point.second)
                 if (!many) list.getJSONObject(0).put("budget", budget.toIntOrNull() ?: JSONObject.NULL)
-                    .put("opens", opens).put("closes", closes)
+                    .put("opens", opens).put("closes", closes).put("facilities", facilities)
                 val picked = photo
                 if (!many && picked != null) {
                     stage = "Uploading photo..."
@@ -159,7 +174,7 @@ fun AddListing(currentCity: String, onClose: () -> Unit) {
                 stage = "Saving listing..."
                 send(context, "/rest/v1/places", list.toString())
                 toast("Added ${rows.size} to $city")
-                name = ""; locality = ""; about = ""; bulk = ""; category = ""; photo = null; budget = ""; opens = ""; closes = ""; spot = null
+                name = ""; locality = ""; about = ""; bulk = ""; category = ""; photo = null; budget = ""; opens = ""; closes = ""; facilities = ""; spot = null
             } catch (e: IOException) {
                 toast(e.message.orEmpty())
             }
@@ -202,6 +217,7 @@ fun AddListing(currentCity: String, onClose: () -> Unit) {
                     OutlinedTextField(about, { about = it }, pad, label = { Text("Description") }, minLines = 3)
                 }
                 if (!many) TimingFields(budget, { budget = it }, opens, { opens = it }, closes, { closes = it }, pad)
+                if (!many) FacilityPicker(facilities, pad) { facilities = it }
                 if (!many) OutlinedButton({ picking = true }, pad.height(52.dp)) {
                     Icon(Lucide.MapPin, null)
                     Text(if (spot == null) " Set map location" else " Location set. Change")
@@ -214,6 +230,9 @@ fun AddListing(currentCity: String, onClose: () -> Unit) {
                 Button({ save() }, pad.height(56.dp), enabled = !busy) {
                     Icon(Lucide.Plus, null)
                     Text(if (many) " Add all places" else " Publish listing")
+                }
+                OutlinedButton({ pickWelcome.launch(images) }, pad.height(52.dp), enabled = !busy) {
+                    Text("Set welcome screen photo")
                 }
                 OutlinedButton({ pickHeader.launch(images) }, pad.height(52.dp), enabled = !busy) {
                     Icon(Lucide.ImagePlus, null)

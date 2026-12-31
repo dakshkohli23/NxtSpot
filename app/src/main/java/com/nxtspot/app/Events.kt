@@ -61,7 +61,7 @@ fun EventRow(events: List<Event>, city: String, admin: Boolean, onChanged: () ->
 
     LazyRow(horizontalArrangement = Arrangement.spacedBy(12.dp), contentPadding = PaddingValues(horizontal = 20.dp)) {
         items(events) { e ->
-            Surface({ open = e }, Modifier.size(200.dp, 230.dp), shape = RoundedCornerShape(28.dp), color = Ink, contentColor = Color.White) {
+            Surface({ open = e }, Modifier.size(200.dp, 230.dp), shape = RoundedCornerShape(28.dp), color = Night, contentColor = Color.White) {
                 Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.SpaceBetween) {
                     Column {
                         Text(pretty(e.date, "d"), color = Glow, style = MaterialTheme.typography.displaySmall)

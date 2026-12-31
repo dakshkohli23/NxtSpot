@@ -9,6 +9,12 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.slideInVertically
 import androidx.compose.ui.graphics.vector.ImageVector
 import android.content.Context
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.spring
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Favorite
+import androidx.compose.ui.draw.scale
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
@@ -59,6 +65,7 @@ data class Place(
     val locality: String, val about: String, val image: String,
     val lat: Double? = null, val lng: Double? = null,
     val budget: Int? = null, val opens: String = "", val closes: String = "",
+    val facilities: String = "",
 )
 
 private fun JSONArray.places() = List(length()) {
@@ -66,13 +73,14 @@ private fun JSONArray.places() = List(length()) {
     fun text(key: String) = if (o.isNull(key)) "" else o.optString(key)
     Place(text("id"), text("name"), text("category"), text("locality"), text("description"), text("image_url"),
         if (o.isNull("lat")) null else o.getDouble("lat"), if (o.isNull("lng")) null else o.getDouble("lng"),
-        if (o.isNull("budget")) null else o.getInt("budget"), text("opens"), text("closes"))
+        if (o.isNull("budget")) null else o.getInt("budget"), text("opens"), text("closes"),
+        text("facilities"))
 }
 
 // Public read: row level security only returns approved places
 suspend fun fetch(city: String): List<Place> = withContext(Dispatchers.IO) {
     val url = BuildConfig.SUPABASE_URL.trimEnd('/') +
-        "/rest/v1/places?select=id,name,category,locality,description,image_url,lat,lng,budget,opens,closes" +
+        "/rest/v1/places?select=id,name,category,locality,description,image_url,lat,lng,budget,opens,closes,facilities" +
         "&city=eq.$city&status=eq.approved&order=name&limit=100"
     val c = URL(url).openConnection() as HttpURLConnection
     try {
@@ -97,13 +105,23 @@ fun Photo(p: Place, modifier: Modifier) = Box(modifier.background(Lavender), con
 }
 
 @Composable
-private fun Heart(saved: Boolean, modifier: Modifier, onClick: () -> Unit) =
-    Surface(onClick, modifier.size(44.dp), shape = CircleShape, color = Color.White) {
+private fun Heart(saved: Boolean, modifier: Modifier, onClick: () -> Unit) {
+    val pop = remember { Animatable(1f) }
+    var before by remember { mutableStateOf(saved) }
+    LaunchedEffect(saved) {
+        if (saved && !before) {
+            pop.animateTo(1.6f, tween(150))
+            pop.animateTo(1f, spring(dampingRatio = Spring.DampingRatioHighBouncy))
+        }
+        before = saved
+    }
+    Surface(onClick, modifier.size(44.dp), shape = CircleShape, color = Card, contentColor = Ink) {
         Box(contentAlignment = Alignment.Center) {
-            Icon(Lucide.Heart, if (saved) "Remove from saved" else "Save",
-                tint = if (saved) Color(0xFFE0435C) else Ink)
+            if (saved) Icon(Icons.Filled.Favorite, "Remove from saved", Modifier.scale(pop.value), Color(0xFFE0435C))
+            else Icon(Lucide.Heart, "Save")
         }
     }
+}
 
 private val fade = Brush.verticalGradient(listOf(Color.Transparent, Color(0xCC000000)))
 
@@ -234,7 +252,7 @@ fun PlacesList(city: String, savedOnly: Boolean, user: String, onCity: (String) 
                 placeholder = { Text("Search places or areas") },
                 leadingIcon = { Icon(Lucide.Search, null) }, shape = CircleShape,
                 colors = TextFieldDefaults.colors(
-                    focusedContainerColor = Color.White, unfocusedContainerColor = Color.White,
+                    focusedContainerColor = Card, unfocusedContainerColor = Card,
                     focusedIndicatorColor = Color.Transparent, unfocusedIndicatorColor = Color.Transparent))
         }
         item { Text("Explore by category", pad, style = MaterialTheme.typography.headlineSmall) }
@@ -277,7 +295,7 @@ fun PlacesList(city: String, savedOnly: Boolean, user: String, onCity: (String) 
             }
         }
         if (browsing && places.orEmpty().size > 1) item {
-            Surface({ planning = true }, pad.fillMaxWidth(), shape = RoundedCornerShape(24.dp), color = Ink, contentColor = Color.White) {
+            Surface({ planning = true }, pad.fillMaxWidth(), shape = RoundedCornerShape(24.dp), color = Night, contentColor = Color.White) {
                 Row(Modifier.padding(18.dp), verticalAlignment = Alignment.CenterVertically) {
                     Icon(Lucide.Route, null, Modifier.size(30.dp), tint = Glow)
                     Column(Modifier.weight(1f).padding(horizontal = 14.dp)) {
@@ -324,7 +342,7 @@ fun PlacesList(city: String, savedOnly: Boolean, user: String, onCity: (String) 
         }
         if (guide != null) item { Text(guide.title, pad, style = MaterialTheme.typography.headlineSmall) }
         items(shown, key = { it.id }) { p ->
-            Surface({ open = p }, pad.animateItem(), shape = RoundedCornerShape(26.dp), color = Color.White, shadowElevation = 2.dp) {
+            Surface({ open = p }, pad.animateItem(), shape = RoundedCornerShape(26.dp), color = Card, contentColor = Ink, shadowElevation = 2.dp) {
                 Row(Modifier.fillMaxWidth().padding(10.dp), verticalAlignment = Alignment.CenterVertically) {
                     Photo(p, Modifier.size(100.dp).clip(RoundedCornerShape(20.dp)))
                     Column(Modifier.weight(1f).padding(horizontal = 12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -354,7 +372,7 @@ fun PlacesList(city: String, savedOnly: Boolean, user: String, onCity: (String) 
                         Photo(p, Modifier.fillMaxSize())
                         Box(Modifier.matchParentSize().background(fade))
                         Row(Modifier.fillMaxWidth().statusBarsPadding().padding(16.dp), horizontalArrangement = Arrangement.SpaceBetween) {
-                            Surface({ open = null }, Modifier.size(44.dp), shape = CircleShape, color = Color.White) {
+                            Surface({ open = null }, Modifier.size(44.dp), shape = CircleShape, color = Card, contentColor = Ink) {
                                 Box(contentAlignment = Alignment.Center) { Icon(Lucide.ArrowLeft, "Back") }
                             }
                             Heart(p.id in saved, Modifier) { toggle(p.id) }
@@ -369,8 +387,12 @@ fun PlacesList(city: String, savedOnly: Boolean, user: String, onCity: (String) 
                         .background(Ivory, RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp))
                         .padding(24.dp).navigationBarsPadding(), verticalArrangement = Arrangement.spacedBy(16.dp)) {
                         val been = p.id in visited
+                        Button({ directions(context, p, city) }, Modifier.fillMaxWidth().height(56.dp)) {
+                            Icon(Lucide.Navigation, null, Modifier.size(20.dp))
+                            Text("  Get directions")
+                        }
                         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
-                            ActionCircle(Lucide.Navigation, "Directions", true) { directions(context, p, city) }
+                            ActionCircle(Lucide.Heart, if (p.id in saved) "Liked" else "Like", p.id in saved) { toggle(p.id) }
                             ActionCircle(Lucide.CircleCheck, if (been) "Visited" else "Been here", been) {
                                 markVisited(p.id)
                                 Toast.makeText(context, if (been) "Removed from visited" else "Visited! +10 points", Toast.LENGTH_SHORT).show()
@@ -384,7 +406,7 @@ fun PlacesList(city: String, savedOnly: Boolean, user: String, onCity: (String) 
                         }
                         val now = isOpen(p.opens, p.closes)
                         if (now != null || p.budget != null) Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                            if (now != null) Surface(Modifier.weight(1f), shape = RoundedCornerShape(20.dp), color = Color.White) {
+                            if (now != null) Surface(Modifier.weight(1f), shape = RoundedCornerShape(20.dp), color = Card, contentColor = Ink) {
                                 Column(Modifier.padding(16.dp)) {
                                     Text(if (now) "Open now" else "Closed now", style = MaterialTheme.typography.titleMedium,
                                         color = if (now) Color(0xFF1B7F4B) else Color(0xFFC62828))
@@ -392,7 +414,7 @@ fun PlacesList(city: String, savedOnly: Boolean, user: String, onCity: (String) 
                                 }
                             }
                             p.budget?.let {
-                                Surface(Modifier.weight(1f), shape = RoundedCornerShape(20.dp), color = Color.White) {
+                                Surface(Modifier.weight(1f), shape = RoundedCornerShape(20.dp), color = Card, contentColor = Ink) {
                                     Column(Modifier.padding(16.dp)) {
                                         Text("₹$it", style = MaterialTheme.typography.titleMedium)
                                         Text("per person", color = Muted)
@@ -400,10 +422,10 @@ fun PlacesList(city: String, savedOnly: Boolean, user: String, onCity: (String) 
                                 }
                             }
                         }
-                        if (p.about.isNotEmpty()) {
-                            Text("About", style = MaterialTheme.typography.headlineSmall)
-                            Text(p.about, color = Muted)
-                        }
+                        Text("About", style = MaterialTheme.typography.headlineSmall)
+                        Text(p.about.ifEmpty { "No description yet." }, color = Muted)
+                        Text("Facilities", style = MaterialTheme.typography.headlineSmall)
+                        FacilityList(p.facilities)
                         val similar = places.orEmpty()
                             .filter { it.id != p.id && sameCategory(it.category, p.category) }
                             .sortedBy { gap(p, it) ?: Double.MAX_VALUE }.take(6)

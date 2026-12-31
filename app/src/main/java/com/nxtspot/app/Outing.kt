@@ -98,9 +98,9 @@ fun OutingPlanner(city: String, places: List<Place>, onClose: () -> Unit) {
                         else if (route.size < stops) Text("Only ${route.size} matching places found.", color = Muted)
                         route.forEachIndexed { i, p ->
                             if (i > 0) gap(route[i - 1], p)?.let { Text("↓  about ${formatKm(it)}", color = Muted) }
-                            Surface(shape = RoundedCornerShape(20.dp), color = Color.White) {
+                            Surface(shape = RoundedCornerShape(20.dp), color = Card, contentColor = Ink) {
                                 Row(Modifier.fillMaxWidth().padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
-                                    Surface(Modifier.size(36.dp), shape = CircleShape, color = Ink, contentColor = Color.White) {
+                                    Surface(Modifier.size(36.dp), shape = CircleShape, color = Ink, contentColor = OnInk) {
                                         Box(contentAlignment = Alignment.Center) { Text("${i + 1}") }
                                     }
                                     Column(Modifier.weight(1f).padding(horizontal = 12.dp)) {

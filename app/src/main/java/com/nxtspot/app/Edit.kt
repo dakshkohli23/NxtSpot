@@ -39,6 +39,7 @@ fun EditPlace(p: Place, currentCity: String, onClose: () -> Unit, onSaved: () ->
     var budget by remember { mutableStateOf(p.budget?.toString().orEmpty()) }
     var opens by remember { mutableStateOf(p.opens) }
     var closes by remember { mutableStateOf(p.closes) }
+    var facilities by remember { mutableStateOf(p.facilities) }
     var lng by remember { mutableStateOf(p.lng) }
     var picking by remember { mutableStateOf(false) }
     var message by remember { mutableStateOf("") }
@@ -56,7 +57,7 @@ fun EditPlace(p: Place, currentCity: String, onClose: () -> Unit, onSaved: () ->
             try {
                 val body = JSONObject().put("name", name.trim()).put("category", category.trim())
                     .put("locality", locality.trim()).put("description", about.trim()).put("city", city)
-                body.put("budget", budget.toIntOrNull() ?: JSONObject.NULL).put("opens", opens).put("closes", closes)
+                body.put("budget", budget.toIntOrNull() ?: JSONObject.NULL).put("opens", opens).put("closes", closes).put("facilities", facilities)
                 if (lat != null && lng != null) body.put("lat", lat).put("lng", lng)
                 photo?.let { body.put("image_url", upload(context, it, "${UUID.randomUUID()}.jpg")) }
                 val result = send(context, "/rest/v1/places?id=eq.${p.id}", body.toString(),
@@ -88,6 +89,7 @@ fun EditPlace(p: Place, currentCity: String, onClose: () -> Unit, onSaved: () ->
                     Text(if (photo == null) "Change photo" else "New photo selected")
                 }
                 TimingFields(budget, { budget = it }, opens, { opens = it }, closes, { closes = it })
+                FacilityPicker(facilities) { facilities = it }
                 OutlinedButton({ picking = true }) { Text(if (lat == null) "Set map location" else "Location set. Change") }
                 if (message.isNotEmpty()) Text(message)
             }

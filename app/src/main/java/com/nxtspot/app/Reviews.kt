@@ -98,7 +98,7 @@ fun Reviews(placeId: String) {
             }
         }
         list.forEach { r ->
-            Surface(shape = RoundedCornerShape(18.dp), color = Color.White) {
+            Surface(shape = RoundedCornerShape(18.dp), color = Card, contentColor = Ink) {
                 Column(Modifier.fillMaxWidth().padding(14.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Column(Modifier.weight(1f)) {
@@ -183,7 +183,7 @@ fun Reports() {
         Text("Reports", style = MaterialTheme.typography.headlineSmall)
         if (status.isNotEmpty()) Text(status, color = Muted)
         reports.forEach { (id, place, reason) ->
-            Surface(shape = RoundedCornerShape(18.dp), color = Color.White) {
+            Surface(shape = RoundedCornerShape(18.dp), color = Card, contentColor = Ink) {
                 Row(Modifier.fillMaxWidth().padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f)) {
                         Text(place, style = MaterialTheme.typography.titleMedium)

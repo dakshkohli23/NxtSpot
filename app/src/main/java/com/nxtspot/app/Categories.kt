@@ -48,7 +48,7 @@ fun CategoryGrid(selected: String, onPick: (String) -> Unit) {
             Surface({ onPick(if (on) "" else c.name) }, Modifier.width(78.dp), color = Color.Transparent) {
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
                     Surface(Modifier.size(60.dp).scale(size), shape = RoundedCornerShape(18.dp),
-                        color = if (on) Ink else Color(c.tint), contentColor = if (on) Color.White else Ink) {
+                        color = if (on) Ink else Color(c.tint), contentColor = if (on) OnInk else PastelInk) {
                         Box(contentAlignment = Alignment.Center) { Icon(c.icon, null, Modifier.size(28.dp)) }
                     }
                     Text(c.name, Modifier.padding(top = 4.dp), maxLines = 2, textAlign = TextAlign.Center,

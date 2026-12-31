@@ -43,8 +43,8 @@ fun EmptyState(icon: ImageVector, text: String) {
 @Composable
 fun ActionCircle(icon: ImageVector, label: String, active: Boolean = false, onClick: () -> Unit) {
     Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        Surface(onClick, Modifier.size(60.dp), shape = CircleShape, color = if (active) Ink else Color.White,
-            contentColor = if (active) Color.White else Ink, shadowElevation = 3.dp) {
+        Surface(onClick, Modifier.size(60.dp), shape = CircleShape, color = if (active) Ink else Card,
+            contentColor = if (active) OnInk else Ink, shadowElevation = 3.dp) {
             Box(contentAlignment = Alignment.Center) { Icon(icon, label) }
         }
         Text(label, style = MaterialTheme.typography.labelMedium)

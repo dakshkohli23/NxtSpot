@@ -47,7 +47,7 @@ fun OfferRow(offers: List<Offer>, admin: Boolean, onChanged: () -> Unit) {
 
     LazyRow(horizontalArrangement = Arrangement.spacedBy(12.dp), contentPadding = PaddingValues(horizontal = 20.dp)) {
         items(offers) { o ->
-            Surface({ open = o }, Modifier.size(280.dp, 130.dp), shape = RoundedCornerShape(24.dp), color = Color.White, shadowElevation = 2.dp) {
+            Surface({ open = o }, Modifier.size(280.dp, 130.dp), shape = RoundedCornerShape(24.dp), color = Card, contentColor = Ink, shadowElevation = 2.dp) {
                 Row {
                     Box(Modifier.width(64.dp).fillMaxHeight().background(Color(0xFFFF8A4C)), contentAlignment = Alignment.Center) {
                         Icon(Lucide.Tag, null, tint = Color.White)

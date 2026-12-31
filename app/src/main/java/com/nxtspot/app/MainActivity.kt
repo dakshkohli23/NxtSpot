@@ -57,6 +57,7 @@ class MainActivity : ComponentActivity() {
     @Composable
     private fun App() {
         val scope = rememberCoroutineScope()
+        var started by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(false) }
         val prefs by remember { store.data }.collectAsState(initial = null)
         val auth by remember { authStore.data }.collectAsState(initial = null)
         LaunchedEffect(Unit) { refreshSession(this@MainActivity) }
@@ -75,8 +76,7 @@ class MainActivity : ComponentActivity() {
         }
 
         when {
-            a[REFRESH] == null && p[INTRO] != true ->
-                Onboarding { scope.launch { store.edit { it[INTRO] = true } } }
+            a[REFRESH] == null && !started -> Onboarding { started = true }
             a[REFRESH] == null -> AuthScreen()
             city == null -> CityPicker(choose)
             else -> {
