@@ -22,7 +22,7 @@ val Glow = Color(0xFF3DFCB0)
 fun DarkHeader(title: String, subtitle: String, onBack: (() -> Unit)? = null) {
     Column(Modifier.fillMaxWidth()
         .background(Night, RoundedCornerShape(bottomStart = 32.dp, bottomEnd = 32.dp))
-        .statusBarsPadding().padding(24.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        .statusBarsPadding().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         if (onBack != null) IconButton(onBack) { Icon(Lucide.ArrowLeft, "Back", tint = Color.White) }
         Text(title, color = Glow, style = MaterialTheme.typography.displaySmall)
         Text(subtitle, color = Color(0xCCFFFFFF))
@@ -32,7 +32,7 @@ fun DarkHeader(title: String, subtitle: String, onBack: (() -> Unit)? = null) {
 @Composable
 fun EmptyState(icon: ImageVector, text: String) {
     Column(Modifier.fillMaxWidth().padding(32.dp), horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(14.dp)) {
+        verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Surface(Modifier.size(88.dp), shape = CircleShape, color = Lavender) {
             Box(contentAlignment = Alignment.Center) { Icon(icon, null, Modifier.size(36.dp)) }
         }
@@ -42,8 +42,8 @@ fun EmptyState(icon: ImageVector, text: String) {
 
 @Composable
 fun ActionCircle(icon: ImageVector, label: String, active: Boolean = false, onClick: () -> Unit) {
-    Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        Surface(onClick, Modifier.size(60.dp), shape = CircleShape, color = if (active) Ink else Card,
+    Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Surface(onClick, Modifier.size(56.dp), shape = CircleShape, color = if (active) Ink else Card,
             contentColor = if (active) OnInk else Ink, shadowElevation = 3.dp) {
             Box(contentAlignment = Alignment.Center) { Icon(icon, label) }
         }

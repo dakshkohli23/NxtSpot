@@ -40,7 +40,7 @@ suspend fun loadName(context: Context) {
 
 @Composable
 private fun Tile(icon: ImageVector, title: String, tint: Long, modifier: Modifier, onClick: () -> Unit) =
-    Surface(onClick, modifier.height(104.dp), shape = RoundedCornerShape(22.dp), color = Color(tint), contentColor = PastelInk) {
+    Surface(onClick, modifier.height(96.dp), shape = RoundedCornerShape(22.dp), color = Color(tint), contentColor = PastelInk) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.SpaceBetween) {
             Icon(icon, null, Modifier.size(28.dp))
             Text(title, style = MaterialTheme.typography.titleMedium)
@@ -75,9 +75,9 @@ fun Profile(city: String, name: String, email: String, onBack: () -> Unit, onFav
     Column(Modifier.fillMaxSize().background(Ivory).verticalScroll(rememberScrollState()).animateContentSize()) {
         Column(Modifier.fillMaxWidth()
             .background(Color(0xFF0D1522), RoundedCornerShape(bottomStart = 36.dp, bottomEnd = 36.dp))
-            .statusBarsPadding().padding(20.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+            .statusBarsPadding().padding(16.dp), horizontalAlignment = Alignment.CenterHorizontally) {
             IconButton(onBack, Modifier.align(Alignment.Start)) { Icon(Lucide.ArrowLeft, "Back", tint = Color.White) }
-            Surface(Modifier.size(92.dp), shape = CircleShape, color = Color(0xFF3DFCB0), contentColor = PastelInk) {
+            Surface(Modifier.size(80.dp), shape = CircleShape, color = Color(0xFF3DFCB0), contentColor = PastelInk) {
                 Box(contentAlignment = Alignment.Center) { Text(name.take(1).uppercase(), style = MaterialTheme.typography.displaySmall) }
             }
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -85,7 +85,7 @@ fun Profile(city: String, name: String, email: String, onBack: () -> Unit, onFav
                 IconButton({ draft = name; renaming = true }) { Icon(Lucide.Pencil, "Change name", Modifier.size(18.dp), Color.White) }
             }
             Text(email, color = Color(0xAAFFFFFF))
-            Row(Modifier.fillMaxWidth().padding(top = 18.dp), horizontalArrangement = Arrangement.SpaceEvenly) {
+            Row(Modifier.fillMaxWidth().padding(top = 16.dp), horizontalArrangement = Arrangement.SpaceEvenly) {
                 listOf("Points" to points, "Visited" to visits, "Favs" to favs).forEach { (label, value) ->
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
                         Text("$value", color = Color.White, style = MaterialTheme.typography.headlineSmall)
@@ -94,7 +94,7 @@ fun Profile(city: String, name: String, email: String, onBack: () -> Unit, onFav
                 }
             }
         }
-        Column(Modifier.padding(20.dp).navigationBarsPadding(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Column(Modifier.padding(16.dp).navigationBarsPadding(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Icon(Lucide.Trophy, null)
                 Text("  $level", style = MaterialTheme.typography.titleMedium)
@@ -102,23 +102,25 @@ fun Profile(city: String, name: String, email: String, onBack: () -> Unit, onFav
             LinearProgressIndicator({ progress }, Modifier.fillMaxWidth().height(8.dp))
             Text("10 points per visit, 2 per fav. Stored on this phone.", color = Muted, style = MaterialTheme.typography.bodySmall)
             BadgeRow()
-            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Tile(Lucide.Heart, "My favs", 0xFFFCE4EC, Modifier.weight(1f), onFavs)
                 if (admin) Tile(Lucide.Plus, "Add listing", 0xFFE1F3E3, Modifier.weight(1f)) { adding = true }
             }
-            if (admin) Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            if (admin) Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Tile(Lucide.Calendar, "Add event", 0xFFE3EEF9, Modifier.weight(1f)) { addingEvent = true }
                 Tile(Lucide.Tag, "Add offer", 0xFFFFF0DB, Modifier.weight(1f)) { addingOffer = true }
             }
+            if (admin) WelcomePhotoButton()
             if (admin) Reports()
-            OutlinedButton({ choosing = true }, Modifier.fillMaxWidth().height(52.dp)) {
+            OutlinedButton({ choosing = true }, Modifier.fillMaxWidth().height(48.dp)) {
                 Icon(Lucide.Heart, null, Modifier.size(18.dp))
                 Text("  My interests")
             }
+            HelpButton()
             ThemeChoice()
             NotificationSwitch()
             Updates(showButton = true)
-            OutlinedButton({ scope.launch { signOut(context) } }, Modifier.fillMaxWidth().height(52.dp)) {
+            OutlinedButton({ scope.launch { signOut(context) } }, Modifier.fillMaxWidth().height(48.dp)) {
                 Icon(Lucide.LogOut, null, Modifier.size(18.dp))
                 Text("  Sign out")
             }

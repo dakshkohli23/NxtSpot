@@ -76,7 +76,7 @@ class MainActivity : ComponentActivity() {
         }
 
         when {
-            a[REFRESH] == null && !started -> Onboarding { started = true }
+            !started -> Onboarding { started = true }
             a[REFRESH] == null -> AuthScreen()
             city == null -> CityPicker(choose)
             else -> {

@@ -59,10 +59,10 @@ fun EventRow(events: List<Event>, city: String, admin: Boolean, onChanged: () ->
     val scope = rememberCoroutineScope()
     var open by remember { mutableStateOf<Event?>(null) }
 
-    LazyRow(horizontalArrangement = Arrangement.spacedBy(12.dp), contentPadding = PaddingValues(horizontal = 20.dp)) {
+    LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp), contentPadding = PaddingValues(horizontal = 16.dp)) {
         items(events) { e ->
-            Surface({ open = e }, Modifier.size(200.dp, 230.dp), shape = RoundedCornerShape(28.dp), color = Night, contentColor = Color.White) {
-                Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.SpaceBetween) {
+            Surface({ open = e }, Modifier.size(176.dp, 200.dp), shape = RoundedCornerShape(28.dp), color = Night, contentColor = Color.White) {
+                Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.SpaceBetween) {
                     Column {
                         Text(pretty(e.date, "d"), color = Glow, style = MaterialTheme.typography.displaySmall)
                         Text(pretty(e.date, "MMM, EEE"), style = MaterialTheme.typography.labelLarge)

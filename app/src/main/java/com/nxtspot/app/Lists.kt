@@ -91,7 +91,7 @@ fun ListBar(lists: Map<String, Set<String>>, selected: String, shareText: String
     var renaming by remember { mutableStateOf(false) }
     var deleting by remember { mutableStateOf(false) }
     var draft by remember { mutableStateOf("") }
-    Column(Modifier.padding(horizontal = 20.dp)) {
+    Column(Modifier.padding(horizontal = 16.dp)) {
         Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             FilterChip(selected.isEmpty(), { onSelect("") }, { Text("All favs") }, shape = CircleShape)
             lists.forEach { (name, ids) ->

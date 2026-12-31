@@ -87,31 +87,31 @@ fun MapScreen(city: String) {
             )
         }
         Column(Modifier.statusBarsPadding().padding(top = 8.dp)) {
-            LazyRow(contentPadding = PaddingValues(horizontal = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            LazyRow(contentPadding = PaddingValues(horizontal = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 items(categories) { c ->
                     ElevatedFilterChip(category == c.name,
                         { category = if (category == c.name) "" else c.name; selected = null },
                         { Text(c.name) }, leadingIcon = { Icon(c.icon, null, Modifier.size(16.dp)) })
                 }
             }
-            if (message.isNotEmpty()) Surface(Modifier.padding(12.dp), shape = RoundedCornerShape(16.dp)) {
-                Text(message, Modifier.padding(14.dp))
+            if (message.isNotEmpty()) Surface(Modifier.padding(8.dp), shape = RoundedCornerShape(16.dp)) {
+                Text(message, Modifier.padding(8.dp))
             }
         }
-        Column(Modifier.align(Alignment.BottomStart).navigationBarsPadding().padding(start = 12.dp, end = 12.dp, bottom = 100.dp)) {
+        Column(Modifier.align(Alignment.BottomStart).navigationBarsPadding().padding(start = 8.dp, end = 8.dp, bottom = 96.dp)) {
             selected?.let { p ->
                 Surface(Modifier.fillMaxWidth(), shape = RoundedCornerShape(24.dp), shadowElevation = 8.dp) {
-                    Column(Modifier.padding(18.dp)) {
+                    Column(Modifier.padding(16.dp)) {
                         Text(p.name, style = MaterialTheme.typography.headlineSmall)
                         Text(listOf(p.category, p.locality).filter { it.isNotEmpty() }.joinToString(", "), color = Muted)
-                        Button({ directions(context, p, city) }, Modifier.fillMaxWidth().padding(top = 10.dp)) {
+                        Button({ directions(context, p, city) }, Modifier.fillMaxWidth().padding(top = 8.dp)) {
                             Icon(Lucide.Navigation, null, Modifier.size(18.dp))
                             Text("  Get directions")
                         }
                     }
                 }
             }
-            Credit(Modifier.padding(top = 6.dp))
+            Credit(Modifier.padding(top = 8.dp))
         }
     }
 }
@@ -125,11 +125,11 @@ fun LocationPicker(start: GeoPoint, onClose: () -> Unit, onPick: (Double, Double
             Box {
                 AndroidView(factory = { c -> newMap(c, start, 16.0).also { map = it } },
                     modifier = Modifier.fillMaxSize().clipToBounds(), onRelease = { it.onDetach() })
-                Icon(Lucide.MapPin, null, Modifier.align(Alignment.Center).offset(y = (-22).dp).size(44.dp), Color(0xFFE0435C))
+                Icon(Lucide.MapPin, null, Modifier.align(Alignment.Center).offset(y = (-22).dp).size(48.dp), Color(0xFFE0435C))
                 Column(Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(16.dp)) {
                     Button({
                         map?.mapCenter?.let { onPick(it.latitude, it.longitude) }
-                    }, Modifier.fillMaxWidth().height(54.dp)) { Text("Use this spot") }
+                    }, Modifier.fillMaxWidth().height(48.dp)) { Text("Use this spot") }
                     TextButton(onClose, Modifier.fillMaxWidth()) { Text("Cancel") }
                     Credit(Modifier)
                 }

@@ -115,7 +115,7 @@ private fun Heart(saved: Boolean, modifier: Modifier, onClick: () -> Unit) {
         }
         before = saved
     }
-    Surface(onClick, modifier.size(44.dp), shape = CircleShape, color = Card, contentColor = Ink) {
+    Surface(onClick, modifier.size(48.dp), shape = CircleShape, color = Card, contentColor = Ink) {
         Box(contentAlignment = Alignment.Center) {
             if (saved) Icon(Icons.Filled.Favorite, "Remove from saved", Modifier.scale(pop.value), Color(0xFFE0435C))
             else Icon(Lucide.Heart, "Save")
@@ -227,10 +227,10 @@ fun PlacesList(city: String, savedOnly: Boolean, user: String, onCity: (String) 
             listOf(p.name, p.locality, p.category).any { it.contains(query.trim(), ignoreCase = true) }
     }
     val shown = if (nearMe) filtered.sortedBy { distanceTo(it) ?: Double.MAX_VALUE } else filtered
-    val pad = Modifier.padding(horizontal = 20.dp)
+    val pad = Modifier.padding(horizontal = 16.dp)
     PullToRefreshBox(refreshing, { refreshing = true; attempt++ }) {
-    LazyColumn(state = listState, verticalArrangement = Arrangement.spacedBy(14.dp),
-        contentPadding = PaddingValues(bottom = 110.dp)) {
+    LazyColumn(state = listState, verticalArrangement = Arrangement.spacedBy(8.dp),
+        contentPadding = PaddingValues(bottom = 112.dp)) {
         item {
             if (savedOnly) Text("Your favs in $city", pad.statusBarsPadding().padding(top = 16.dp),
                 style = MaterialTheme.typography.displaySmall)
@@ -259,7 +259,7 @@ fun PlacesList(city: String, savedOnly: Boolean, user: String, onCity: (String) 
         item { CategoryGrid(category) { category = it } }
         if (category.isNotEmpty() && shown.isEmpty()) item { Text("No $category listed in $city yet.", pad) }
         item {
-            Row(Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 20.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Row(Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 FilterChip(nearMe, {
                     if (nearMe) nearMe = false
                     else if (hasLocationPermission(context)) locate()
@@ -296,9 +296,9 @@ fun PlacesList(city: String, savedOnly: Boolean, user: String, onCity: (String) 
         }
         if (browsing && places.orEmpty().size > 1) item {
             Surface({ planning = true }, pad.fillMaxWidth(), shape = RoundedCornerShape(24.dp), color = Night, contentColor = Color.White) {
-                Row(Modifier.padding(18.dp), verticalAlignment = Alignment.CenterVertically) {
+                Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
                     Icon(Lucide.Route, null, Modifier.size(30.dp), tint = Glow)
-                    Column(Modifier.weight(1f).padding(horizontal = 14.dp)) {
+                    Column(Modifier.weight(1f).padding(horizontal = 8.dp)) {
                         Text("Plan an outing", style = MaterialTheme.typography.titleMedium)
                         Text("Pick time, budget and what you like", style = MaterialTheme.typography.bodySmall)
                     }
@@ -320,18 +320,18 @@ fun PlacesList(city: String, savedOnly: Boolean, user: String, onCity: (String) 
             }
             item { Text("Spots in $city", pad, style = MaterialTheme.typography.headlineSmall) }
             item {
-                LazyRow(horizontalArrangement = Arrangement.spacedBy(12.dp), contentPadding = PaddingValues(horizontal = 20.dp)) {
+                LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp), contentPadding = PaddingValues(horizontal = 16.dp)) {
                     items(all.take(6)) { p ->
-                        Box(Modifier.size(260.dp, 320.dp).clip(RoundedCornerShape(28.dp)).clickable { open = p }) {
+                        Box(Modifier.size(232.dp, 280.dp).clip(RoundedCornerShape(28.dp)).clickable { open = p }) {
                             Photo(p, Modifier.fillMaxSize())
-                            Column(Modifier.align(Alignment.BottomStart).fillMaxWidth().background(fade).padding(18.dp)) {
+                            Column(Modifier.align(Alignment.BottomStart).fillMaxWidth().background(fade).padding(16.dp)) {
                                 Text(p.name, color = Color.White, style = MaterialTheme.typography.headlineSmall)
                                 Text(p.locality, color = Color.White)
                             }
-                            if (p.category.isNotEmpty()) Surface(Modifier.align(Alignment.TopStart).padding(14.dp), shape = CircleShape) {
-                                Text(p.category, Modifier.padding(horizontal = 12.dp, vertical = 6.dp), style = MaterialTheme.typography.labelMedium)
+                            if (p.category.isNotEmpty()) Surface(Modifier.align(Alignment.TopStart).padding(8.dp), shape = CircleShape) {
+                                Text(p.category, Modifier.padding(horizontal = 8.dp, vertical = 8.dp), style = MaterialTheme.typography.labelMedium)
                             }
-                            Heart(p.id in saved, Modifier.align(Alignment.TopEnd).padding(10.dp)) { toggle(p.id) }
+                            Heart(p.id in saved, Modifier.align(Alignment.TopEnd).padding(8.dp)) { toggle(p.id) }
                         }
                     }
                 }
@@ -343,16 +343,16 @@ fun PlacesList(city: String, savedOnly: Boolean, user: String, onCity: (String) 
         if (guide != null) item { Text(guide.title, pad, style = MaterialTheme.typography.headlineSmall) }
         items(shown, key = { it.id }) { p ->
             Surface({ open = p }, pad.animateItem(), shape = RoundedCornerShape(26.dp), color = Card, contentColor = Ink, shadowElevation = 2.dp) {
-                Row(Modifier.fillMaxWidth().padding(10.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Photo(p, Modifier.size(100.dp).clip(RoundedCornerShape(20.dp)))
-                    Column(Modifier.weight(1f).padding(horizontal = 12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Row(Modifier.fillMaxWidth().padding(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Photo(p, Modifier.size(80.dp).clip(RoundedCornerShape(20.dp)))
+                    Column(Modifier.weight(1f).padding(horizontal = 8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                         Text(p.name, maxLines = 2, style = MaterialTheme.typography.titleMedium)
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Icon(Lucide.MapPin, null, Modifier.size(14.dp), tint = Muted)
                             Text(" " + p.locality.ifEmpty { city } + (distanceTo(p)?.let { ", about ${formatKm(it)}" } ?: ""), maxLines = 2, color = Muted, style = MaterialTheme.typography.bodySmall)
                         }
                         if (p.category.isNotEmpty()) Surface(shape = CircleShape, color = Lavender) {
-                            Text(p.category, Modifier.padding(horizontal = 10.dp, vertical = 3.dp), style = MaterialTheme.typography.labelMedium)
+                            Text(p.category, Modifier.padding(horizontal = 8.dp, vertical = 4.dp), style = MaterialTheme.typography.labelMedium)
                         }
                     }
                     Heart(p.id in saved, Modifier) { toggle(p.id) }
@@ -368,16 +368,16 @@ fun PlacesList(city: String, savedOnly: Boolean, user: String, onCity: (String) 
                 // A new place starts at the top
                 val scroll = remember(p.id) { androidx.compose.foundation.ScrollState(0) }
                 Column(Modifier.verticalScroll(scroll)) {
-                    Box(Modifier.fillMaxWidth().height(420.dp)) {
+                    Box(Modifier.fillMaxWidth().height(360.dp)) {
                         Photo(p, Modifier.fillMaxSize())
                         Box(Modifier.matchParentSize().background(fade))
                         Row(Modifier.fillMaxWidth().statusBarsPadding().padding(16.dp), horizontalArrangement = Arrangement.SpaceBetween) {
-                            Surface({ open = null }, Modifier.size(44.dp), shape = CircleShape, color = Card, contentColor = Ink) {
+                            Surface({ open = null }, Modifier.size(48.dp), shape = CircleShape, color = Card, contentColor = Ink) {
                                 Box(contentAlignment = Alignment.Center) { Icon(Lucide.ArrowLeft, "Back") }
                             }
                             Heart(p.id in saved, Modifier) { toggle(p.id) }
                         }
-                        Column(Modifier.align(Alignment.BottomStart).padding(start = 24.dp, end = 24.dp, bottom = 52.dp)) {
+                        Column(Modifier.align(Alignment.BottomStart).padding(start = 16.dp, end = 16.dp, bottom = 48.dp)) {
                             if (p.category.isNotEmpty()) Text(p.category, color = Glow)
                             Text(p.name, color = Color.White, style = MaterialTheme.typography.displaySmall)
                             Text(listOf(p.locality, city).filter { it.isNotEmpty() }.joinToString(", "), color = Color(0xCCFFFFFF))
@@ -385,9 +385,9 @@ fun PlacesList(city: String, savedOnly: Boolean, user: String, onCity: (String) 
                     }
                     Column(Modifier.offset(y = (-28).dp).fillMaxWidth()
                         .background(Ivory, RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp))
-                        .padding(24.dp).navigationBarsPadding(), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+                        .padding(16.dp).navigationBarsPadding(), verticalArrangement = Arrangement.spacedBy(16.dp)) {
                         val been = p.id in visited
-                        Button({ directions(context, p, city) }, Modifier.fillMaxWidth().height(56.dp)) {
+                        Button({ directions(context, p, city) }, Modifier.fillMaxWidth().height(48.dp)) {
                             Icon(Lucide.Navigation, null, Modifier.size(20.dp))
                             Text("  Get directions")
                         }
@@ -405,7 +405,7 @@ fun PlacesList(city: String, savedOnly: Boolean, user: String, onCity: (String) 
                             }
                         }
                         val now = isOpen(p.opens, p.closes)
-                        if (now != null || p.budget != null) Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                        if (now != null || p.budget != null) Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             if (now != null) Surface(Modifier.weight(1f), shape = RoundedCornerShape(20.dp), color = Card, contentColor = Ink) {
                                 Column(Modifier.padding(16.dp)) {
                                     Text(if (now) "Open now" else "Closed now", style = MaterialTheme.typography.titleMedium,
@@ -541,12 +541,12 @@ private fun Hero(city: String, count: Int?, user: String, onCity: (String) -> Un
     LaunchedEffect(city) { now = weather(city) }
     val hour = java.util.Calendar.getInstance().get(java.util.Calendar.HOUR_OF_DAY)
     val greeting = if (hour < 12) "Good morning" else if (hour < 17) "Good afternoon" else "Good evening"
-    Box(Modifier.fillMaxWidth().height(600.dp).clip(RoundedCornerShape(bottomStart = 32.dp, bottomEnd = 32.dp))
+    Box(Modifier.fillMaxWidth().height(520.dp).clip(RoundedCornerShape(bottomStart = 32.dp, bottomEnd = 32.dp))
         .background(Color(0xFF0D1522))) {
         AsyncImage("${BuildConfig.SUPABASE_URL.trimEnd('/')}/storage/v1/object/public/photos/city-$city.jpg?v=$heroVersion",
             null, Modifier.matchParentSize(), contentScale = ContentScale.Crop)
         Box(Modifier.matchParentSize().background(Brush.verticalGradient(listOf(Color(0x990D1522), Color(0x330D1522), Color(0xF20D1522)))))
-        Row(Modifier.fillMaxWidth().statusBarsPadding().padding(20.dp), verticalAlignment = Alignment.CenterVertically) {
+        Row(Modifier.fillMaxWidth().statusBarsPadding().padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
                 Text("$greeting,", color = Color(0xCCFFFFFF))
                 Text(user, color = Color.White, maxLines = 1, style = MaterialTheme.typography.headlineSmall)
@@ -557,10 +557,10 @@ private fun Hero(city: String, count: Int?, user: String, onCity: (String) -> Un
         }
         androidx.compose.animation.AnimatedVisibility(shown, Modifier.align(Alignment.BottomStart),
             enter = fadeIn(tween(600)) + slideInVertically(tween(600)) { it / 4 }) {
-            Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Box {
                     Surface({ menu = true }, shape = CircleShape, color = Color(0x55000000), contentColor = Color.White) {
-                        Row(Modifier.padding(horizontal = 14.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Row(Modifier.padding(horizontal = 8.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                             Icon(Lucide.MapPin, null, Modifier.size(16.dp), tint = Mint)
                             Text(" Change city ")
                             Icon(Lucide.ChevronDown, null, Modifier.size(16.dp))
@@ -570,10 +570,10 @@ private fun Hero(city: String, count: Int?, user: String, onCity: (String) -> Un
                         cities.forEach { DropdownMenuItem(text = { Text(it) }, onClick = { onCity(it); menu = false }) }
                     }
                 }
-                Text(city, color = Mint, style = MaterialTheme.typography.displaySmall.copy(fontSize = 48.sp, lineHeight = 54.sp))
+                Text(city, color = Mint, style = MaterialTheme.typography.displaySmall.copy(fontSize = 40.sp, lineHeight = 48.sp))
                 Text(blurbs[city].orEmpty(), color = Color(0xCCFFFFFF))
                 Surface(Modifier.fillMaxWidth(), shape = RoundedCornerShape(20.dp), color = Color(0x26FFFFFF), contentColor = Color.White) {
-                    Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         val w = now
                         if (w == null) Text("Weather unavailable") else {
                             val (icon, label) = sky(w.code)

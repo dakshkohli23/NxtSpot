@@ -45,14 +45,14 @@ fun OfferRow(offers: List<Offer>, admin: Boolean, onChanged: () -> Unit) {
     val scope = rememberCoroutineScope()
     var open by remember { mutableStateOf<Offer?>(null) }
 
-    LazyRow(horizontalArrangement = Arrangement.spacedBy(12.dp), contentPadding = PaddingValues(horizontal = 20.dp)) {
+    LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp), contentPadding = PaddingValues(horizontal = 16.dp)) {
         items(offers) { o ->
-            Surface({ open = o }, Modifier.size(280.dp, 130.dp), shape = RoundedCornerShape(24.dp), color = Card, contentColor = Ink, shadowElevation = 2.dp) {
+            Surface({ open = o }, Modifier.size(264.dp, 112.dp), shape = RoundedCornerShape(24.dp), color = Card, contentColor = Ink, shadowElevation = 2.dp) {
                 Row {
                     Box(Modifier.width(64.dp).fillMaxHeight().background(Color(0xFFFF8A4C)), contentAlignment = Alignment.Center) {
                         Icon(Lucide.Tag, null, tint = Color.White)
                     }
-                    Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Column(Modifier.padding(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                         Text(o.title, maxLines = 2, style = MaterialTheme.typography.titleMedium)
                         Text(o.place, maxLines = 1, color = Muted)
                         Text("Until ${pretty(o.until, "d MMM")}", style = MaterialTheme.typography.labelMedium)

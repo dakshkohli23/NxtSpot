@@ -203,14 +203,14 @@ fun AuthScreen() {
 
     Column(Modifier.fillMaxSize().imePadding().verticalScroll(rememberScrollState())) {
         DarkHeader(if (signUp) "Join NxtSpot" else "Welcome back", "Discover your city. Find places worth visiting.")
-        Column(Modifier.padding(24.dp).navigationBarsPadding(), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+        Column(Modifier.padding(16.dp).navigationBarsPadding(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Surface(shape = CircleShape, color = Lavender) {
-                Row(Modifier.padding(5.dp)) {
+                Row(Modifier.padding(4.dp)) {
                     listOf(false to "Sign in", true to "Create account").forEach { (mode, label) ->
                         Surface({ signUp = mode; message = "" }, Modifier.weight(1f), enabled = !busy, shape = CircleShape,
                             color = if (signUp == mode) Ink else Lavender,
                             contentColor = if (signUp == mode) OnInk else Ink) {
-                            Text(label, Modifier.padding(vertical = 12.dp), textAlign = TextAlign.Center)
+                            Text(label, Modifier.padding(vertical = 8.dp), textAlign = TextAlign.Center)
                         }
                     }
                 }
@@ -219,13 +219,13 @@ fun AuthScreen() {
             field(password, "Password", true) { password = it }
             if (signUp) field(repeat, "Repeat password", true) { repeat = it }
             else TextButton({ forgot() }, Modifier.align(Alignment.End), enabled = !busy) { Text("Forgot password?") }
-            Button({ submit() }, Modifier.fillMaxWidth().height(56.dp), enabled = !busy) {
+            Button({ submit() }, Modifier.fillMaxWidth().height(48.dp), enabled = !busy) {
                 Text(if (signUp) "Create account" else "Sign in")
                 Icon(Lucide.ArrowRight, null, Modifier.padding(start = 8.dp).size(18.dp))
             }
             if (busy) LinearProgressIndicator(Modifier.fillMaxWidth())
             if (message.isNotEmpty()) Surface(shape = RoundedCornerShape(16.dp), color = Lavender) {
-                Text(message, Modifier.fillMaxWidth().padding(14.dp))
+                Text(message, Modifier.fillMaxWidth().padding(8.dp))
             }
         }
     }

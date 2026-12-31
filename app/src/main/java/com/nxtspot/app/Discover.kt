@@ -24,15 +24,15 @@ import com.composables.icons.lucide.*
 fun WhatsOn(events: List<Event>, offers: List<Offer>, city: String, admin: Boolean, onChanged: () -> Unit) {
     var picked by remember(city) { mutableStateOf(0) }
     val tab = if (events.isEmpty()) 1 else if (offers.isEmpty()) 0 else picked
-    Column(Modifier.animateContentSize(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Row(Modifier.fillMaxWidth().padding(horizontal = 20.dp), verticalAlignment = Alignment.CenterVertically) {
+    Column(Modifier.animateContentSize(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) {
             Text("What's on", Modifier.weight(1f), style = MaterialTheme.typography.headlineSmall)
             Surface(shape = CircleShape, color = Card) {
                 Row(Modifier.padding(4.dp)) {
                     listOf("Events" to events.size, "Offers" to offers.size).forEachIndexed { i, (label, count) ->
                         if (count > 0) Surface({ picked = i }, shape = CircleShape, color = if (tab == i) Ink else Card,
                             contentColor = if (tab == i) OnInk else Ink) {
-                            Text("$label $count", Modifier.padding(horizontal = 14.dp, vertical = 8.dp),
+                            Text("$label $count", Modifier.padding(horizontal = 8.dp, vertical = 8.dp),
                                 style = MaterialTheme.typography.labelLarge)
                         }
                     }
@@ -67,16 +67,16 @@ fun matchesMood(p: Place, name: String): Boolean {
 fun MoodRow(places: List<Place>, selected: String, onPick: (String) -> Unit) {
     val shown = moods.map { m -> m to places.count { matchesMood(it, m.name) } }.filter { it.second > 0 }
     if (shown.isEmpty()) return
-    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Text("Pick a mood", Modifier.padding(horizontal = 20.dp), style = MaterialTheme.typography.headlineSmall)
-        LazyRow(horizontalArrangement = Arrangement.spacedBy(12.dp), contentPadding = PaddingValues(horizontal = 20.dp)) {
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Text("Pick a mood", Modifier.padding(horizontal = 16.dp), style = MaterialTheme.typography.headlineSmall)
+        LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp), contentPadding = PaddingValues(horizontal = 16.dp)) {
             items(shown) { (mood, count) ->
                 val on = selected == mood.name
-                Box(Modifier.size(136.dp, 176.dp).clip(RoundedCornerShape(if (on) 68.dp else 28.dp))
+                Box(Modifier.size(120.dp, 152.dp).clip(RoundedCornerShape(if (on) 68.dp else 28.dp))
                     .background(Brush.verticalGradient(listOf(Color(mood.from), Color(mood.to))))
                     .clickable { onPick(if (on) "" else mood.name) }) {
-                    Icon(mood.icon, null, Modifier.align(Alignment.TopCenter).padding(top = 30.dp).size(44.dp), Color.White)
-                    Column(Modifier.align(Alignment.BottomCenter).padding(bottom = 22.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                    Icon(mood.icon, null, Modifier.align(Alignment.TopCenter).padding(top = 24.dp).size(48.dp), Color.White)
+                    Column(Modifier.align(Alignment.BottomCenter).padding(bottom = 16.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                         Text(mood.name, color = Color.White, style = MaterialTheme.typography.titleMedium)
                         Text(if (on) "Tap to clear" else "$count places", color = Color(0xCCFFFFFF), style = MaterialTheme.typography.bodySmall)
                     }

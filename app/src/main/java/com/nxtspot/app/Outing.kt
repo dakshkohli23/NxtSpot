@@ -67,7 +67,7 @@ fun OutingPlanner(city: String, places: List<Place>, onClose: () -> Unit) {
         Surface(Modifier.fillMaxSize()) {
             Column(Modifier.verticalScroll(rememberScrollState())) {
                 DarkHeader("Plan an outing", "A route from places listed in $city.", onClose)
-                Column(Modifier.padding(20.dp).navigationBarsPadding(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Column(Modifier.padding(16.dp).navigationBarsPadding(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text("How long?", style = MaterialTheme.typography.titleMedium)
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         listOf(2 to "Few hours", 3 to "Half day", 5 to "Full day").forEach { (n, label) ->
@@ -90,7 +90,7 @@ fun OutingPlanner(city: String, places: List<Place>, onClose: () -> Unit) {
                             }, { Text(c.name) }, shape = CircleShape, leadingIcon = { Icon(c.icon, null, Modifier.size(16.dp)) })
                         }
                     }
-                    Button({ plan = buildPlan(places, wanted, stops, budget) }, Modifier.fillMaxWidth().height(56.dp)) {
+                    Button({ plan = buildPlan(places, wanted, stops, budget) }, Modifier.fillMaxWidth().height(48.dp)) {
                         Text(if (plan == null) "Make my plan" else "Shuffle")
                     }
                     plan?.let { route ->
@@ -99,11 +99,11 @@ fun OutingPlanner(city: String, places: List<Place>, onClose: () -> Unit) {
                         route.forEachIndexed { i, p ->
                             if (i > 0) gap(route[i - 1], p)?.let { Text("↓  about ${formatKm(it)}", color = Muted) }
                             Surface(shape = RoundedCornerShape(20.dp), color = Card, contentColor = Ink) {
-                                Row(Modifier.fillMaxWidth().padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
+                                Row(Modifier.fillMaxWidth().padding(8.dp), verticalAlignment = Alignment.CenterVertically) {
                                     Surface(Modifier.size(36.dp), shape = CircleShape, color = Ink, contentColor = OnInk) {
                                         Box(contentAlignment = Alignment.Center) { Text("${i + 1}") }
                                     }
-                                    Column(Modifier.weight(1f).padding(horizontal = 12.dp)) {
+                                    Column(Modifier.weight(1f).padding(horizontal = 8.dp)) {
                                         Text(p.name, style = MaterialTheme.typography.titleMedium)
                                         val cost = p.budget?.let { ", about ₹$it" } ?: ""
                                         Text("${p.category}, ${p.locality}$cost", color = Muted)

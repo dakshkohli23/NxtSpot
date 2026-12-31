@@ -34,13 +34,13 @@ fun addRecent(current: String, id: String) =
 
 @Composable
 fun RecentRow(places: List<Place>, title: String = "Recently viewed", inset: Dp = 20.dp, onOpen: (Place) -> Unit) {
-    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Text(title, Modifier.padding(horizontal = inset), style = MaterialTheme.typography.headlineSmall)
-        LazyRow(horizontalArrangement = Arrangement.spacedBy(12.dp), contentPadding = PaddingValues(horizontal = inset)) {
+        LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp), contentPadding = PaddingValues(horizontal = inset)) {
             items(places) { p ->
                 Column(Modifier.width(120.dp).clickable { onOpen(p) }) {
                     Photo(p, Modifier.size(120.dp, 96.dp).clip(RoundedCornerShape(20.dp)))
-                    Text(p.name, Modifier.padding(top = 6.dp), maxLines = 1, style = MaterialTheme.typography.labelLarge)
+                    Text(p.name, Modifier.padding(top = 8.dp), maxLines = 1, style = MaterialTheme.typography.labelLarge)
                 }
             }
         }
@@ -80,9 +80,9 @@ fun BadgeRow() {
         }
     }
 
-    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Text("Badges", style = MaterialTheme.typography.headlineSmall)
-        Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             badges.forEach { b ->
                 Column(Modifier.width(92.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                     Surface(Modifier.size(64.dp), shape = CircleShape, color = if (b.earned) Ink else Lavender,

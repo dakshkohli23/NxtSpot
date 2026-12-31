@@ -43,14 +43,14 @@ fun FacilityList(facilities: String) {
         Text("Not listed yet.", color = Muted)
         return
     }
-    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         facilityIcons.filter { it.first in chosen }.chunked(2).forEach { pair ->
-            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 pair.forEach { (name, icon) ->
                     Surface(Modifier.weight(1f), shape = RoundedCornerShape(18.dp), color = Card, contentColor = Ink) {
-                        Row(Modifier.padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Row(Modifier.padding(8.dp), verticalAlignment = Alignment.CenterVertically) {
                             Icon(icon, null, Modifier.size(20.dp))
-                            Text(name, Modifier.padding(start = 10.dp), style = MaterialTheme.typography.labelLarge)
+                            Text(name, Modifier.padding(start = 8.dp), style = MaterialTheme.typography.labelLarge)
                         }
                     }
                 }

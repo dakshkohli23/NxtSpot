@@ -44,10 +44,10 @@ private val tones = listOf(0xFF2E2A4F, 0xFF12463B, 0xFF5A2A27, 0xFF1F3A5F)
 
 @Composable
 fun GuideRow(guides: List<Guide>, selected: String, onPick: (String) -> Unit) {
-    LazyRow(horizontalArrangement = Arrangement.spacedBy(12.dp), contentPadding = PaddingValues(horizontal = 20.dp)) {
+    LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp), contentPadding = PaddingValues(horizontal = 16.dp)) {
         items(guides) { g ->
             val on = g.id == selected
-            Surface({ onPick(if (on) "" else g.id) }, Modifier.size(180.dp, 120.dp), shape = RoundedCornerShape(24.dp),
+            Surface({ onPick(if (on) "" else g.id) }, Modifier.size(160.dp, 104.dp), shape = RoundedCornerShape(24.dp),
                 color = Color(tones[Math.floorMod(g.title.hashCode(), tones.size)]), contentColor = Color.White) {
                 Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.SpaceBetween) {
                     Icon(if (on) Lucide.X else Lucide.Bookmark, null)
@@ -66,7 +66,7 @@ fun GuideRow(guides: List<Guide>, selected: String, onPick: (String) -> Unit) {
 fun Skeleton() {
     val alpha by rememberInfiniteTransition(label = "skeleton").animateFloat(0.4f, 1f,
         infiniteRepeatable(tween(800), RepeatMode.Reverse), label = "pulse")
-    Column(Modifier.padding(horizontal = 20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+    Column(Modifier.padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         repeat(3) {
             Box(Modifier.fillMaxWidth().height(96.dp).background(Lavender.copy(alpha = alpha), RoundedCornerShape(22.dp)))
         }

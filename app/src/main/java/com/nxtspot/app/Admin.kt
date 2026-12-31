@@ -120,20 +120,6 @@ fun AddListing(currentCity: String, onClose: () -> Unit) {
     var busy by remember { mutableStateOf(false) }
     fun toast(text: String) = Toast.makeText(context, text, Toast.LENGTH_LONG).show()
     val pickPhoto = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { photo = it }
-    val pickWelcome = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
-        if (uri != null) scope.launch {
-            busy = true
-            stage = "Uploading welcome photo..."
-            try {
-                upload(context, uri, "welcome.jpg")
-                heroVersion = System.currentTimeMillis()
-                toast("Welcome photo updated")
-            } catch (e: IOException) {
-                toast(e.message.orEmpty())
-            }
-            busy = false
-        }
-    }
     val pickHeader = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
         if (uri != null) scope.launch {
             busy = true
@@ -185,8 +171,8 @@ fun AddListing(currentCity: String, onClose: () -> Unit) {
     Dialog({ if (!busy) onClose() }, DialogProperties(usePlatformDefaultWidth = false)) {
         Surface(Modifier.fillMaxSize()) {
             Column(Modifier.imePadding().verticalScroll(rememberScrollState()).navigationBarsPadding().padding(bottom = 16.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                val pad = Modifier.padding(horizontal = 20.dp).fillMaxWidth()
+                verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                val pad = Modifier.padding(horizontal = 16.dp).fillMaxWidth()
                 DarkHeader("New listing", "Add a place people will enjoy.") { if (!busy) onClose() }
                 Row(pad, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     cities.forEach { FilterChip(city == it, { city = it }, { Text(it) }) }
@@ -199,7 +185,7 @@ fun AddListing(currentCity: String, onClose: () -> Unit) {
                     Text("One per line: name | category | locality | description", pad, color = Muted)
                     OutlinedTextField(bulk, { bulk = it }, pad, minLines = 8)
                 } else {
-                    Surface({ pickPhoto.launch(images) }, pad.height(190.dp), shape = RoundedCornerShape(24.dp), color = Lavender) {
+                    Surface({ pickPhoto.launch(images) }, pad.height(176.dp), shape = RoundedCornerShape(24.dp), color = Lavender) {
                         Box(contentAlignment = Alignment.Center) {
                             Column(horizontalAlignment = Alignment.CenterHorizontally) {
                                 Icon(Lucide.ImagePlus, null, Modifier.size(36.dp))
@@ -218,7 +204,7 @@ fun AddListing(currentCity: String, onClose: () -> Unit) {
                 }
                 if (!many) TimingFields(budget, { budget = it }, opens, { opens = it }, closes, { closes = it }, pad)
                 if (!many) FacilityPicker(facilities, pad) { facilities = it }
-                if (!many) OutlinedButton({ picking = true }, pad.height(52.dp)) {
+                if (!many) OutlinedButton({ picking = true }, pad.height(48.dp)) {
                     Icon(Lucide.MapPin, null)
                     Text(if (spot == null) " Set map location" else " Location set. Change")
                 }
@@ -227,18 +213,41 @@ fun AddListing(currentCity: String, onClose: () -> Unit) {
                     LinearProgressIndicator(pad)
                     Text(stage, pad)
                 }
-                Button({ save() }, pad.height(56.dp), enabled = !busy) {
+                Button({ save() }, pad.height(48.dp), enabled = !busy) {
                     Icon(Lucide.Plus, null)
                     Text(if (many) " Add all places" else " Publish listing")
                 }
-                OutlinedButton({ pickWelcome.launch(images) }, pad.height(52.dp), enabled = !busy) {
-                    Text("Set welcome screen photo")
-                }
-                OutlinedButton({ pickHeader.launch(images) }, pad.height(52.dp), enabled = !busy) {
+                OutlinedButton({ pickHeader.launch(images) }, pad.height(48.dp), enabled = !busy) {
                     Icon(Lucide.ImagePlus, null)
                     Text(" Set $city header photo")
                 }
             }
         }
+    }
+}
+
+@Composable
+fun WelcomePhotoButton() {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    var busy by remember { mutableStateOf(false) }
+    val pick = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
+        if (uri != null) scope.launch {
+            busy = true
+            val note = try {
+                upload(context, uri, "welcome.jpg")
+                heroVersion = System.currentTimeMillis()
+                "Welcome screen photo updated"
+            } catch (e: IOException) {
+                e.message.orEmpty()
+            }
+            Toast.makeText(context, note, Toast.LENGTH_LONG).show()
+            busy = false
+        }
+    }
+    OutlinedButton({ pick.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) },
+        Modifier.fillMaxWidth().height(48.dp), enabled = !busy) {
+        Icon(Lucide.ImagePlus, null, Modifier.size(16.dp))
+        Text(if (busy) "  Uploading..." else "  App welcome screen photo")
     }
 }

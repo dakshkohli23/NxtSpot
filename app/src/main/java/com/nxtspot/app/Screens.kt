@@ -7,6 +7,7 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.style.TextAlign
 import coil.compose.AsyncImage
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
@@ -65,21 +66,41 @@ fun Onboarding(onDone: () -> Unit) {
     val dark = Color(0xFF14181F)
     Box(Modifier.fillMaxSize()) {
         Mountains(Modifier.fillMaxSize())
+        // A photo placed at res/drawable-nodpi/welcome.jpg ships inside the app
+        val context = LocalContext.current
+        val bundled = remember { context.resources.getIdentifier("welcome", "drawable", context.packageName) }
+        if (bundled != 0) Image(painterResource(bundled), null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
         AsyncImage("${BuildConfig.SUPABASE_URL.trimEnd('/')}/storage/v1/object/public/photos/welcome.jpg?v=$heroVersion",
             null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
         Box(Modifier.fillMaxWidth().fillMaxHeight(0.55f).background(
             Brush.verticalGradient(listOf(Color(0xFFD4E4F7), Color(0xD9D4E4F7), Color.Transparent))))
         Column(Modifier.fillMaxWidth().statusBarsPadding().padding(32.dp), horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Spacer(Modifier.height(24.dp))
             Icon(painterResource(R.drawable.ic_mark), null, Modifier.size(84.dp), dark)
             Text("nxtspot.", color = dark, style = MaterialTheme.typography.displaySmall)
             Text("Discover your city. Cafés, temples, markets and hidden gems.\nYour next spot is just around the corner.",
                 color = dark, textAlign = TextAlign.Center)
         }
-        Button(onDone, Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(bottom = 48.dp).width(220.dp).height(56.dp),
-            colors = ButtonDefaults.buttonColors(containerColor = Color.White, contentColor = dark)) {
-            Text("Get Started", style = MaterialTheme.typography.titleMedium)
+        Column(Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(bottom = 32.dp),
+            horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(16.dp)) {
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                listOf(Lucide.MapPin to "Places", Lucide.Calendar to "Events", Lucide.Tag to "Offers", Lucide.Route to "Outings")
+                    .forEach { (icon, label) ->
+                        Surface(shape = RoundedCornerShape(16.dp), color = Color(0x8014181F), contentColor = Color.White) {
+                            Column(Modifier.size(72.dp, 56.dp), horizontalAlignment = Alignment.CenterHorizontally,
+                                verticalArrangement = Arrangement.Center) {
+                                Icon(icon, null, Modifier.size(20.dp))
+                                Text(label, style = MaterialTheme.typography.labelMedium)
+                            }
+                        }
+                    }
+            }
+            Button(onDone, Modifier.width(224.dp).height(48.dp),
+                colors = ButtonDefaults.buttonColors(containerColor = Color.White, contentColor = dark)) {
+                Text("Get Started", style = MaterialTheme.typography.titleMedium)
+            }
+            Text("Ghaziabad · Noida · Delhi", color = Color.White, style = MaterialTheme.typography.labelMedium)
         }
     }
 }
@@ -88,13 +109,13 @@ fun Onboarding(onDone: () -> Unit) {
 fun CityPicker(onCity: (String) -> Unit) {
     Column(Modifier.fillMaxSize()) {
         DarkHeader("Choose your city", "You can change it any time.")
-        Column(Modifier.padding(24.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             listOf(Triple("Ghaziabad", Lucide.Store, 0xFFFFF0DB), Triple("Noida", Lucide.TreePine, 0xFFE1F3E3),
                 Triple("Delhi", Lucide.Landmark, 0xFFE7E5FB)).forEach { (name, icon, tint) ->
                 Surface({ onCity(name) }, Modifier.fillMaxWidth(), shape = RoundedCornerShape(26.dp), color = Color(tint), contentColor = PastelInk) {
-                    Row(Modifier.padding(22.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
                         Icon(icon, null, Modifier.size(34.dp))
-                        Text(name, Modifier.weight(1f).padding(start = 18.dp), style = MaterialTheme.typography.headlineSmall)
+                        Text(name, Modifier.weight(1f).padding(start = 16.dp), style = MaterialTheme.typography.headlineSmall)
                         Icon(Lucide.ArrowRight, null)
                     }
                 }
@@ -126,9 +147,9 @@ fun Home(city: String, email: String, onCity: (String) -> Unit) {
                     Tab.Places -> MapScreen(city)
                 }
             }
-            Surface(Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(12.dp),
+            Surface(Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(8.dp),
                 shape = CircleShape, color = Card, shadowElevation = 10.dp) {
-                Row(Modifier.padding(5.dp)) {
+                Row(Modifier.padding(4.dp)) {
                     Tab.entries.forEach {
                         val on = tab == it
                         Surface({ tab = it }, shape = CircleShape, color = if (on) Ink else Card,

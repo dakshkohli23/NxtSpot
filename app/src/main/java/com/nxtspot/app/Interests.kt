@@ -50,7 +50,7 @@ fun InterestsDialog(onClose: () -> Unit) {
                             }
                         })
                         Icon(c.icon, null, Modifier.size(18.dp))
-                        Text(c.name, Modifier.padding(start = 10.dp))
+                        Text(c.name, Modifier.padding(start = 8.dp))
                     }
                 }
             }
@@ -62,9 +62,9 @@ fun InterestsDialog(onClose: () -> Unit) {
 @Composable
 fun InterestsPrompt(modifier: Modifier, onClick: () -> Unit) {
     Surface(onClick, modifier.fillMaxWidth(), shape = RoundedCornerShape(24.dp), color = Lavender) {
-        Row(Modifier.padding(18.dp), verticalAlignment = Alignment.CenterVertically) {
+        Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
             Icon(Lucide.Heart, null)
-            Text("Tell us what you like to get picks for you", Modifier.weight(1f).padding(horizontal = 14.dp))
+            Text("Tell us what you like to get picks for you", Modifier.weight(1f).padding(horizontal = 8.dp))
             Icon(Lucide.ArrowRight, null)
         }
     }

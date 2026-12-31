@@ -84,7 +84,7 @@ fun Reviews(placeId: String) {
 
     val list = reviews.orEmpty()
     val mine = list.firstOrNull { it.userId == me }
-    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Text("Reviews", style = MaterialTheme.typography.headlineSmall)
         if (error.isNotEmpty()) Text(error)
         else if (reviews == null) LinearProgressIndicator(Modifier.fillMaxWidth())
@@ -99,7 +99,7 @@ fun Reviews(placeId: String) {
         }
         list.forEach { r ->
             Surface(shape = RoundedCornerShape(18.dp), color = Card, contentColor = Ink) {
-                Column(Modifier.fillMaxWidth().padding(14.dp)) {
+                Column(Modifier.fillMaxWidth().padding(8.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Column(Modifier.weight(1f)) {
                             Text(r.author, style = MaterialTheme.typography.titleMedium)
@@ -113,7 +113,7 @@ fun Reviews(placeId: String) {
                 }
             }
         }
-        Button({ rating = mine?.rating ?: 0; text = mine?.body.orEmpty(); writing = true }, Modifier.fillMaxWidth().height(52.dp)) {
+        Button({ rating = mine?.rating ?: 0; text = mine?.body.orEmpty(); writing = true }, Modifier.fillMaxWidth().height(48.dp)) {
             Icon(Lucide.Pencil, null, Modifier.size(18.dp))
             Text(if (mine == null) "  Write a review" else "  Edit your review")
         }
@@ -184,7 +184,7 @@ fun Reports() {
         if (status.isNotEmpty()) Text(status, color = Muted)
         reports.forEach { (id, place, reason) ->
             Surface(shape = RoundedCornerShape(18.dp), color = Card, contentColor = Ink) {
-                Row(Modifier.fillMaxWidth().padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
+                Row(Modifier.fillMaxWidth().padding(8.dp), verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f)) {
                         Text(place, style = MaterialTheme.typography.titleMedium)
                         Text(reason)

@@ -73,8 +73,8 @@ fun NxtTheme(content: @Composable () -> Unit) {
         large = androidx.compose.foundation.shape.RoundedCornerShape(28.dp),
     ),
     typography = nunito(Typography(
-        displaySmall = serif.copy(fontSize = 38.sp, lineHeight = 44.sp),
-        headlineSmall = serif.copy(fontSize = 24.sp, lineHeight = 30.sp),
+        displaySmall = serif.copy(fontSize = 32.sp, lineHeight = 40.sp),
+        headlineSmall = serif.copy(fontSize = 20.sp, lineHeight = 24.sp),
     )),
     content = content,
 )
